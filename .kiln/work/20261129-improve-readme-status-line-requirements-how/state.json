@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "20261129-improve-readme-status-line-requirements-how",
+  "follows": "20261121-read-docs-design-md-build",
+  "status": "reviewed",
+  "session_id": "cdd78214-5a99-4cbe-90e3-d30ccc430cc9",
+  "path": "bounded",
+  "type": "docs",
+  "auto": false,
+  "stage": "VERIFY",
+  "step": null,
+  "gates": {
+    "plan": {
+      "decision": "approved",
+      "artifact_sha": "853ace51814d04eb0f0b8d145cd4a3b4213b9ca649cdad6acdce08ded177aa5a",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T07:31:53.765Z"
+    },
+    "review": {
+      "decision": "approved",
+      "artifact_sha": "db719373cfcc53489c79428b16c10eff6ddcb422e5dd47ec936f950af04849a1",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T07:34:55.636Z"
+    }
+  },
+  "predicted": [
+    {
+      "path": "README.md"
+    }
+  ],
+  "base": "4f94fd3514619a2c28241a0ab4a642a8f160184a",
+  "last_verified": "4f94fd3514619a2c28241a0ab4a642a8f160184a",
+  "dirty_at_open": [],
+  "verify": [
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 295,
+      "range": "4f94fd3514619a2c28241a0ab4a642a8f160184a..4f94fd3514619a2c28241a0ab4a642a8f160184a",
+      "phase": "full",
+      "tree": "2671c95b7695e04b0df5557cf1c7035698e595a1"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 70,
+      "range": "4f94fd3514619a2c28241a0ab4a642a8f160184a..4f94fd3514619a2c28241a0ab4a642a8f160184a",
+      "phase": "full",
+      "tree": "b6819a1f742a23f2172efa45e4cac3780956a512"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 75,
+      "range": "4f94fd3514619a2c28241a0ab4a642a8f160184a..4f94fd3514619a2c28241a0ab4a642a8f160184a",
+      "phase": "full",
+      "tree": "17faa712757f836818f6b5b80384d9252e6c0cc6"
+    }
+  ],
+  "pass": 1,
+  "carry_over": [],
+  "displaced": [],
+  "rules": [
+    {
+      "stage": "plan",
+      "files": []
+    },
+    {
+      "stage": "review",
+      "files": []
+    }
+  ],
+  "knowledge": [
+    {
+      "tier": 0,
+      "terms": [
+        "README",
+        "status",
+        "requirements",
+        "license"
+      ],
+      "files": [
+        "docs/design.md",
+        "src/gemini.rs",
+        "src/rewrite.rs",
+        "target/.rustc_info.json"
+      ]
+    }
+  ],
+  "practices": [
+    {
+      "stage": "investigate",
+      "ids": []
+    },
+    {
+      "stage": "plan",
+      "ids": [
+        "planning-and-task-breakdown"
+      ]
+    },
+    {
+      "stage": "review",
+      "ids": [
+        "reviewer",
+        "blind-hunter",
+        "edge-case-hunter",
+        "verification-gap",
+        "intent-alignment",
+        "code-review-specialist",
+        "security-auditor",
+        "test-engineer"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "task/0",
+      "commits": {
+        ".": "4009942135d168a32a9cf08a473ae91272ff5c44"
+      },
+      "at": "2026-11-29T07:31:53.799Z"
+    },
+    {
+      "name": "task/1",
+      "commits": {
+        ".": "b81de1633c003fa580fbc8be4f7c7641a51b8162"
+      },
+      "at": "2026-11-29T07:32:14.586Z"
+    }
+  ],
+  "baseline": null,
+  "checklist": []
+}
