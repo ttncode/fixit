@@ -22,6 +22,7 @@ mod popup_state;
 mod rewrite;
 #[cfg(windows)]
 mod tray;
+mod update;
 
 /// No arguments: tray app. `fixit <style>`: one rewrite, then exit 0 (replaced), 2 (nothing
 /// selected) or 1 (error).

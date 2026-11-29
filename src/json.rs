@@ -1,4 +1,4 @@
-//! Just enough JSON for Gemini's request and reply: no crate beyond `toml` is allowed.
+//! Just enough JSON for Gemini's request and reply, and GitHub's latest-release reply.
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Json {
