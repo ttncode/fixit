@@ -4,7 +4,7 @@
 
 Select text in any Windows app, press a hotkey, and fixit replaces it with a grammar-fixed or rewritten version from Gemini. The style depends on the hotkey and on the app in front. It is for people writing in English as a second language who want correct sentences without pasting into a chat.
 
-**Status: early.** The unit tests pass and the code type-checks for Windows (`cargo check`), but the `.exe` has not yet been built or run on Windows. So the [0.1.0 release](https://github.com/ttncode/fixit/releases/tag/v0.1.0) is a pre-release with no download, and the [manual checklist](docs/design.md#manual-test-checklist) is still open. There is no [license](#license) yet.
+**Status: early.** The installer and `fixit.exe` are built by CI on Windows, but fixit has not yet been checked on a real PC, so the [manual checklist](docs/design.md#manual-test-checklist) is still open.
 
 Design notes and the reasoning behind them: [docs/design.md](docs/design.md).
 
@@ -24,21 +24,20 @@ On any error the selected text stays as it was, and a short message appears.
 ## Requirements
 
 - Windows 10 version 1803 or later, which ships `curl.exe`.
-- Rust 1.85+ to build it (edition 2024).
-- A Gemini API key. The free tier works.
+- A Gemini API key. You can get one free in Google AI Studio.
 
-## Setup
+## Install
 
-1. Install Rust 1.85+ (edition 2024) on Windows. Without Visual Studio Build Tools, use the GNU toolchain in this folder: `rustup override set stable-x86_64-pc-windows-gnu`.
-2. Build with `cargo build --release`. The program is `target\release\fixit.exe`.
-3. Get a free Gemini API key in Google AI Studio. Set it as a user environment variable, then sign out and back in, or restart Explorer:
-   ```
-   setx GEMINI_API_KEY "<your key>"
-   ```
-   Optional: `GEMINI_MODEL` (default `gemini-flash-lite-latest`).
-4. Run `fixit.exe`. An icon appears in the notification area. Right-click it for **Open config**, **Start with Windows** and **Quit**.
+1. Download `fixit-setup-<version>.exe` from [Releases](https://github.com/ttncode/fixit/releases).
+2. Run it. The installer is not signed, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. No admin rights are needed.
+3. Paste your Gemini API key when setup asks for it. Tick **Start fixit when I sign in** if you want it at every sign-in.
+4. Finish setup. fixit starts in the notification area. Right-click its icon for **Open config**, **Start with Windows** and **Quit**.
 
 On the free tier, Google may use what you send to improve its products, and people may read it. Never select passwords, tokens or confidential text.
+
+To change the key later, run setup again, or run `setx GEMINI_API_KEY "<your key>"`: fixit reads it on the next hotkey press. The optional `GEMINI_MODEL` (default `gemini-flash-lite-latest`) is read only when fixit starts.
+
+Uninstall from **Settings → Apps → fixit**. It keeps your config (`%APPDATA%\fixit`) and your `GEMINI_API_KEY`.
 
 ## Use
 
@@ -100,6 +99,12 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 |---|---|
 | Tests (any OS) | `cargo test` |
 | Check the Windows build from Linux/WSL | `cargo check --target x86_64-pc-windows-gnu` |
+| Build on Windows | `cargo build --release` (Rust 1.85+; without Visual Studio Build Tools, first `rustup override set stable-x86_64-pc-windows-gnu`, which builds without the icon) |
+| Build the installer on Windows | `iscc /DVersion=<version> installer\fixit.iss` (Inno Setup 6), after the release build |
+| Redraw the icon | `python3 assets/make-icon.py` (Pillow) |
+| Release | Bump `version` in `Cargo.toml`, add the `CHANGELOG.md` section, push tag `v<version>`. CI builds a draft release; test the installer, then publish it. |
+
+Every pull request builds the installer on Windows and keeps it as a workflow artifact.
 
 The modules `json`, `hotkey`, `config`, `gemini` and `guard` are pure and tested. `rewrite`, `tray` and `autostart` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
 
@@ -107,7 +112,18 @@ The modules `json`, `hotkey`, `config`, `gemini` and `guard` are pure and tested
 - `fixit fix` from Chord, before the tray app has ever run: the config is created and the rewrite works.
 - **Open config** on a PC with no app for `.toml`: Notepad opens.
 - A Windows user name with non-ASCII letters (the request file sits in `%TEMP%`).
+- With fixit running, `setx GEMINI_API_KEY "<other key>"`: the next hotkey press uses the new key, with no restart.
+
+Installer, on the draft release before publishing it:
+
+- Fresh install with a key: fixit launches from the last page, and the first hotkey press works without signing out.
+- Run setup again and leave the key empty: the existing key is kept.
+- Leave the key empty with no key set: a confirmation appears; Back and Cancel write nothing.
+- Upgrade while fixit runs: setup replaces `fixit.exe`, and the new version starts.
+- **Start fixit when I sign in**: fixit starts at the next sign-in.
+- Uninstall: fixit, the Start menu entry and the `Run` value are gone, even one written by the tray's **Start with Windows**; `%APPDATA%\fixit` and `GEMINI_API_KEY` remain.
+- The icon shows on the installer, `fixit.exe`, the tray and the Start menu.
 
 ## License
 
-No license yet: the repository has no LICENSE file.
+MIT. See [LICENSE](LICENSE).
