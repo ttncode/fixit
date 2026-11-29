@@ -44,7 +44,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetForegroundWindow, GetWindowThreadProcessId,
-    KillTimer, PostMessageW, RegisterClassW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
+    IDC_ARROW, KillTimer, LoadCursorW, PostMessageW, RegisterClassW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
     SW_HIDE, SW_SHOW, WM_CLOSE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetForegroundWindow, SetTimer, ShowWindow,
     SystemParametersInfoW, ULW_ALPHA, UpdateLayeredWindow, WINDOW_STYLE, WM_ACTIVATE, WM_APP, WM_DESTROY,
     WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_TIMER, WNDCLASSW,
@@ -1185,7 +1185,16 @@ fn create_window() -> Option<HWND> {
     unsafe {
         let module = GetModuleHandleW(None).ok()?;
         let class = w!("fixit-popup");
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: module.into(), lpszClassName: class, ..Default::default() });
+        // Without a class cursor Windows never sets one over the card, so the pointer keeps whatever
+        // shape it had, often the busy cursor from starting curl.
+        let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
+        RegisterClassW(&WNDCLASSW {
+            lpfnWndProc: Some(wndproc),
+            hInstance: module.into(),
+            lpszClassName: class,
+            hCursor: cursor,
+            ..Default::default()
+        });
         CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             class,
