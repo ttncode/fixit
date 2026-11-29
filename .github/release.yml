@@ -1,0 +1,17 @@
+# Categories for GitHub's generated draft notes. The published notes come from CHANGELOG.md;
+# these only sort the draft the release author rewrites.
+changelog:
+  exclude:
+    labels: [skip-changelog]
+    authors: [dependabot, renovate]
+  categories:
+    - title: Breaking changes
+      labels: [breaking]
+    - title: Security
+      labels: [security]
+    - title: Added
+      labels: [feature, enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Other changes
+      labels: ["*"]

@@ -2,12 +2,14 @@
 
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::SystemTime;
 
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, IsRectEmpty};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
 use windows::Win32::UI::Shell::{
     NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
@@ -15,14 +17,15 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos,
-    GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowThreadProcessId, GUITHREADINFO, HICON, HMENU, HWND_MESSAGE, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MB_OK, MB_TOPMOST, MF_CHECKED,
-    MF_SEPARATOR, MF_STRING, MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
+    GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowThreadProcessId, GUITHREADINFO, HICON, HMENU, HWND_MESSAGE, IDI_APPLICATION, IDYES, LoadIconW, MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONWARNING, MB_OK, MB_TOPMOST, MB_YESNO,
+    MESSAGEBOX_STYLE, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING, MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
     RegisterWindowMessageW, SW_SHOWNORMAL, SetForegroundWindow, SetTimer, TPM_RETURNCMD, TPM_RIGHTBUTTON,
     TrackPopupMenu, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_HOTKEY, WM_LBUTTONUP, WM_RBUTTONUP,
     WM_TIMER, WNDCLASSW,
 };
 use windows::core::{HSTRING, PCWSTR, w};
 
+use crate::update::{self, Release};
 use crate::autostart;
 use crate::config::{self, Config};
 use crate::rewrite::{self, Outcome};
@@ -33,17 +36,25 @@ const WM_BALLOON: u32 = WM_APP + 2;
 const ID_OPEN: usize = 1;
 const ID_AUTOSTART: usize = 2;
 const ID_QUIT: usize = 3;
+const ID_UPDATE: usize = 4;
+const ID_WHATS_NEW: usize = 5;
+const ID_REPORT_BUG: usize = 6;
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Ctrl+F F seen by the keyboard hook.
 pub const WM_APP_POPUP: u32 = WM_APP + 3;
 /// lparam is a `Box<Selection>`, posted by the capture thread.
 const WM_APP_SELECTION: u32 = WM_APP + 4;
 const WATCH_TIMER: usize = 1;
-/// The hook's 300 ms wait for a second F.
 const WATCH_MS: u32 = 2000;
+const UPDATE_TIMER: usize = 3;
+const UPDATE_MS: u32 = 24 * 60 * 60 * 1000;
 
 /// Set while a rewrite or the popup runs: hotkeys and the popup trigger are ignored meanwhile.
 pub static BUSY: AtomicBool = AtomicBool::new(false);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
+static CHECKING: AtomicBool = AtomicBool::new(false);
+/// A newer release the daily check found; the menu then offers it.
+static FOUND: Mutex<Option<Release>> = Mutex::new(None);
 
 struct State {
     path: PathBuf,
@@ -128,6 +139,8 @@ pub fn run(path: PathBuf) {
         STATE.with_borrow_mut(|s| *s = Some(State { path, config: None, seen: None, registered: Vec::new() }));
         reload(hwnd);
         SetTimer(hwnd, WATCH_TIMER, WATCH_MS, None);
+        check_in_background();
+        SetTimer(hwnd, UPDATE_TIMER, UPDATE_MS, None);
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, HWND::default(), 0, 0).as_bool() {
@@ -301,7 +314,7 @@ fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
         hIcon: app_icon(),
         ..Default::default()
     };
-    copy_wide(&mut data.szTip, "fixit");
+    copy_wide(&mut data.szTip, &format!("fixit {VERSION}"));
     data
 }
 
@@ -342,11 +355,27 @@ fn balloon(hwnd: HWND, text: &str) {
 fn menu(hwnd: HWND) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
+        let Ok(help) = CreatePopupMenu() else {
+            let _ = DestroyMenu(menu);
+            return;
+        };
         let autostart_flags = if autostart::enabled() { MF_STRING | MF_CHECKED } else { MF_STRING };
+        let found = FOUND.lock().ok().and_then(|f| f.as_ref().map(|r| r.version.clone()));
+        let (update_flags, update_text) = match found {
+            _ if CHECKING.load(Ordering::Acquire) => (MF_STRING | MF_GRAYED, "Checking for updates…".to_string()),
+            Some(version) => (MF_STRING, format!("Install fixit {version}…")),
+            None => (MF_STRING, "Check for updates".to_string()),
+        };
+        let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, &HSTRING::from(format!("fixit {VERSION}")));
         let _ = AppendMenuW(menu, MF_STRING, ID_OPEN, w!("Open config"));
-        let _ = AppendMenuW(menu, autostart_flags, ID_AUTOSTART, w!("Start with Windows"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, ID_QUIT, w!("Quit"));
+        let _ = AppendMenuW(menu, update_flags, ID_UPDATE, &HSTRING::from(update_text));
+        let _ = AppendMenuW(menu, autostart_flags, ID_AUTOSTART, w!("Start with Windows"));
+        let _ = AppendMenuW(help, MF_STRING, ID_WHATS_NEW, &HSTRING::from(format!("What's new in {VERSION}")));
+        let _ = AppendMenuW(help, MF_STRING, ID_REPORT_BUG, w!("Report a bug"));
+        let _ = AppendMenuW(menu, MF_POPUP, help.0 as usize, w!("Help"));
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        let _ = AppendMenuW(menu, MF_STRING, ID_QUIT, w!("Quit fixit"));
         let mut point = Default::default();
         let _ = GetCursorPos(&mut point);
         // Without this the menu does not close when clicking elsewhere (documented TrackPopupMenu quirk).
@@ -369,6 +398,9 @@ fn menu(hwnd: HWND) {
                     balloon(hwnd, &format!("Could not change Start with Windows: {e}"));
                 }
             }
+            ID_UPDATE => check_now(),
+            ID_WHATS_NEW => open_url(hwnd, &format!("https://github.com/ttncode/fixit/releases/tag/v{VERSION}")),
+            ID_REPORT_BUG => open_url(hwnd, &bug_report_url()),
             ID_QUIT => {
                 let _ = Shell_NotifyIconW(NIM_DELETE, &icon_data(hwnd));
                 PostQuitMessage(0);
@@ -386,6 +418,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     match msg {
         WM_HOTKEY => on_hotkey(hwnd, wparam.0),
         WM_TIMER if wparam.0 == WATCH_TIMER => reload(hwnd),
+        WM_TIMER if wparam.0 == UPDATE_TIMER => check_in_background(),
         WM_APP_POPUP => on_popup_trigger(hwnd),
         WM_APP_SELECTION => on_selection(hwnd, unsafe { Box::from_raw(lparam.0 as *mut Selection) }),
         WM_BALLOON => {
@@ -401,4 +434,105 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         _ => return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
     }
     LRESULT(0)
+}
+
+/// The daily check: never shows a dialog; a newer release only changes the menu item.
+fn check_in_background() {
+    if CHECKING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    std::thread::spawn(|| {
+        if let Ok(found) = update::newer_release() {
+            set_found(found);
+        }
+        CHECKING.store(false, Ordering::Release);
+    });
+}
+
+/// The menu item: offers a release already found, else checks now and says what it found.
+fn check_now() {
+    let found = FOUND.lock().ok().and_then(|f| f.clone());
+    if found.is_none() && CHECKING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let found = match found {
+            Some(release) => Ok(Some(release)),
+            None => {
+                let result = update::newer_release();
+                CHECKING.store(false, Ordering::Release);
+                result
+            }
+        };
+        match found {
+            Ok(Some(release)) => {
+                set_found(Some(release.clone()));
+                offer(&release);
+            }
+            Ok(None) => {
+                set_found(None);
+                dialog(&format!("fixit {VERSION} is the latest version."), MB_ICONINFORMATION);
+            }
+            Err(e) => dialog(&format!("Couldn't check for updates: {e}"), MB_ICONWARNING),
+        }
+    });
+}
+
+fn set_found(release: Option<Release>) {
+    if let Ok(mut found) = FOUND.lock() {
+        *found = release;
+    }
+}
+
+fn offer(release: &Release) {
+    let text = format!(
+        "fixit {new} is available (you have {VERSION}).\n\nDownload and install it now? fixit restarts by itself.\n\nWhat's new: https://github.com/ttncode/fixit/releases/tag/v{new}",
+        new = release.version
+    );
+    let yes = unsafe { MessageBoxW(None, &HSTRING::from(text), w!("fixit"), MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) } == IDYES;
+    if yes {
+        if let Err(e) = update::install(release) {
+            dialog(&format!("Couldn't install the update: {e}"), MB_ICONWARNING);
+        }
+    }
+}
+
+fn dialog(text: &str, icon: MESSAGEBOX_STYLE) {
+    unsafe {
+        MessageBoxW(None, &HSTRING::from(text), w!("fixit"), MB_OK | icon | MB_TOPMOST);
+    }
+}
+
+fn open_url(hwnd: HWND, url: &str) {
+    unsafe {
+        ShellExecuteW(hwnd, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+    }
+}
+
+/// The bug form with this version and Windows filled in; the field ids match the query keys.
+fn bug_report_url() -> String {
+    let os = windows_name().replace(' ', "%20");
+    format!("https://github.com/ttncode/fixit/issues/new?template=bug_report.yml&version={VERSION}&os={os}")
+}
+
+/// "Windows 11 23H2 (build 22631)", from the registry values Settings → About shows.
+fn windows_name() -> String {
+    let read = |name: PCWSTR| {
+        let mut buffer = [0u16; 64];
+        let mut size = (buffer.len() * 2) as u32;
+        let key = w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
+        let ok = unsafe {
+            RegGetValueW(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, None, Some(buffer.as_mut_ptr().cast()), Some(&mut size))
+        }
+        .is_ok();
+        let len = buffer.iter().position(|&c| c == 0).unwrap_or(0);
+        ok.then(|| String::from_utf16_lossy(&buffer[..len]))
+    };
+    let build = read(w!("CurrentBuild")).unwrap_or_default();
+    // Windows 11 still reports itself as 10 in ProductName; the build number tells them apart.
+    let major = if build.parse::<u32>().is_ok_and(|b| b >= 22000) { "11" } else { "10" };
+    match read(w!("DisplayVersion")) {
+        Some(release) => format!("Windows {major} {release} (build {build})"),
+        None => format!("Windows {major} (build {build})"),
+    }
 }

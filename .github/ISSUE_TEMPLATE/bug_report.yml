@@ -1,0 +1,50 @@
+# Field ids match the query keys the product's "Report a bug" link fills in:
+# /issues/new?template=bug_report.yml&version=1.2.3&os=Windows%2011
+name: Bug report
+description: Something in fixit does not work as described.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: fixit version
+      description: The first line of fixit's tray menu.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Paste error messages as text. Attach a screenshot or the log file if you have one.
+    validations:
+      required: true
+  - type: checkboxes
+    id: latest
+    attributes:
+      label: Checks
+      options:
+        - label: I am on the latest release, or the bug is still in it.
+          required: true

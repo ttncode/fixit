@@ -1,10 +1,10 @@
 # fixit
 
-![Platform: Windows 10 1803+](https://img.shields.io/badge/platform-Windows%2010%201803%2B-0078D6) ![Rust edition 2024](https://img.shields.io/badge/rust-edition%202024-orange)
+![Release](https://img.shields.io/github/v/release/ttncode/fixit) ![Platform: Windows 10 1803+](https://img.shields.io/badge/platform-Windows%2010%201803%2B-0078D6) ![Rust edition 2024](https://img.shields.io/badge/rust-edition%202024-orange)
 
 Select text in any Windows app, press a hotkey, and fixit replaces it with a grammar-fixed or rewritten version from Gemini. The style depends on the hotkey and on the app in front. It is for people writing in English as a second language who want correct sentences without pasting into a chat.
 
-**Status: early.** The installer and `fixit.exe` are built by CI on Windows, but fixit has not yet been checked on a real PC, so the [manual checklist](docs/design.md#manual-test-checklist) is still open.
+**Status: early.** The hotkeys have been used on one Windows 11 PC. The Ctrl+F F popup and the in-app update have not been checked on a real PC yet, so the [manual checklist](docs/design.md#manual-test-checklist) is still open.
 
 Design notes and the reasoning behind them: [docs/design.md](docs/design.md).
 
@@ -28,16 +28,30 @@ On any error the selected text stays as it was, and a short message appears.
 
 ## Install
 
-1. Download `fixit-setup-<version>.exe` from [Releases](https://github.com/ttncode/fixit/releases).
+1. Download `fixit-setup-<version>.exe` from the [latest release](https://github.com/ttncode/fixit/releases/latest). A portable `fixit-<version>-windows-x64.zip` is there too.
 2. Run it. The installer is not signed, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. No admin rights are needed.
 3. Paste your Gemini API key when setup asks for it. The page shows how to get one in three steps, with an **Open Google AI Studio** link. Leave **Start fixit when I sign in** ticked if you want it at every sign-in.
-4. Finish setup. fixit starts in the notification area. Right-click its icon for **Open config**, **Start with Windows** and **Quit**.
+4. Finish setup. fixit starts in the notification area. Click its icon for the menu: the version, **Open config**, **Check for updates**, **Start with Windows**, **Help** and **Quit fixit**.
 
 On the free tier, Google may use what you send to improve its products, and people may read it. Never select passwords, tokens or confidential text.
 
 To change the key later, run setup again, or run `setx GEMINI_API_KEY "<your key>"`: fixit reads it on the next hotkey press. The optional `GEMINI_MODEL` (default `gemini-flash-lite-latest`) is read only when fixit starts.
 
-Uninstall from **Settings → Apps → fixit**. It keeps your config (`%APPDATA%\fixit`) and your `GEMINI_API_KEY`.
+## Update
+
+fixit checks for a new version once a day without interrupting you. When one is out, the tray menu shows **Install fixit <version>…**; otherwise choose **Check for updates**. fixit downloads the installer, checks that it is signed with fixit's release key, installs it and starts again. It refuses an installer without that signature.
+
+If the update fails, the message says why. You can always download the newest installer from the [latest release](https://github.com/ttncode/fixit/releases/latest) and run it over the old version: your config and key are kept.
+
+## Uninstall
+
+Uninstall from **Settings → Apps → fixit**. It removes the program and the sign-in entry, and keeps your config (`%APPDATA%\fixit`) and your `GEMINI_API_KEY`. To remove those too, delete the `%APPDATA%\fixit` folder and run `reg delete HKCU\Environment /v GEMINI_API_KEY /f`.
+
+## Support
+
+- Something wrong? Use **Help → Report a bug** in the tray menu, or the [bug form](https://github.com/ttncode/fixit/issues/new?template=bug_report.yml). Include the version from the first line of the tray menu.
+- Ideas: the [feature form](https://github.com/ttncode/fixit/issues/new?template=feature_request.yml).
+- Security problems: report them privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Use
 
@@ -127,7 +141,7 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 
 Every pull request builds the installer on Windows and keeps it as a workflow artifact.
 
-The modules `json`, `hotkey`, `config`, `gemini`, `guard`, `doubletap`, `layout`, `popup_state` and `style` are pure and tested. `rewrite`, `tray`, `autostart`, `hook` and `popup` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
+The modules `json`, `hotkey`, `config`, `gemini`, `guard`, `doubletap`, `layout`, `popup_state` and `style` are pure and tested, and so is the release parsing and signature check in `update`. `rewrite`, `tray`, `autostart`, `hook` and `popup` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
 
 - Switching windows while the request runs: nothing is pasted, and a message appears.
 - `fixit fix` from Chord, before the tray app has ever run: the config is created and the rewrite works.
@@ -146,6 +160,12 @@ Popup (Ctrl+F F):
 - In Notepad run as administrator: Ctrl+F opens Find at once and no card appears.
 - Ctrl+F then quickly typing a word: Find gets every letter, in order.
 - Tab to ×, Copy or Replace and press Space: that control acts. Enter on × closes, never replaces.
+
+Update, once a newer release is published:
+
+- On a PC with the older version, **Check for updates** offers the new one, installs it and fixit starts again showing the new version in its menu.
+- **Check for updates** on the newest version says it is the latest; with the network off it says GitHub could not be reached.
+- **Help → Report a bug** opens the bug form with the version and Windows filled in.
 
 Installer, on the draft release before publishing it:
 

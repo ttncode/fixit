@@ -1,5 +1,5 @@
 ; Inno Setup 6 script for fixit. Build (from the repository root, after `cargo build --release`):
-;   iscc /DVersion=0.2.0 installer\fixit.iss
+;   iscc /DVersion=0.1.0 installer\fixit.iss
 ; Output: target\installer\fixit-setup-<Version>.exe
 
 #ifndef Version
@@ -51,6 +51,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\fixit.exe"; Description: "Launch fixit now"; Flags: nowait postinstall skipifsilent
+; An update from the tray runs this installer with /SILENT: start fixit again afterwards.
+Filename: "{app}\fixit.exe"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM fixit.exe"; Flags: runhidden; RunOnceId: "StopFixit"
