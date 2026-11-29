@@ -149,7 +149,9 @@ mod tests {
 
     #[test]
     fn default_matches_design_doc() {
-        assert!(include_str!("../docs/design.md").contains(DEFAULT.trim_end()));
+        // A Windows checkout has CRLF line endings; the string literal is always LF.
+        let design = include_str!("../docs/design.md").replace("\r\n", "\n");
+        assert!(design.contains(DEFAULT.trim_end()));
     }
 
     #[test]
