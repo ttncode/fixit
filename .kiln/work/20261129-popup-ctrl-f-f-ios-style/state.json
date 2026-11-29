@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "id": "20261129-popup-ctrl-f-f-ios-style",
+  "follows": "20261129-release-fixit-as-desktop-app-ci.2",
+  "status": "reviewed",
+  "session_id": "cdd78214-5a99-4cbe-90e3-d30ccc430cc9",
+  "path": "full",
+  "type": "feat",
+  "auto": false,
+  "stage": "SHIP",
+  "step": null,
+  "gates": {
+    "spec": {
+      "decision": "approved",
+      "artifact_sha": "fd59ab089e4700b5e66beade464f60447e05764e2a24b1197751d1c81fff3617",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T15:34:04.509Z"
+    },
+    "plan": {
+      "decision": "approved",
+      "artifact_sha": "f66b36f394bbbded6e35b19ae7f233e2cd70d8dd502f197c02a9a6fd75c502b4",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T15:35:26.452Z"
+    },
+    "review": {
+      "decision": "approved",
+      "artifact_sha": "b13dc156bbd67d3b3ba8b977f9ed7bde3c6a8f716e0c64cf8f4267ea8f13ac28",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T16:08:00.829Z"
+    },
+    "ship": {
+      "decision": "approved",
+      "artifact_sha": "b13dc156bbd67d3b3ba8b977f9ed7bde3c6a8f716e0c64cf8f4267ea8f13ac28",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T16:08:20.865Z"
+    }
+  },
+  "predicted": [
+    {
+      "path": "src/config.rs"
+    },
+    {
+      "path": "docs/design.md"
+    },
+    {
+      "path": "src/doubletap.rs"
+    },
+    {
+      "path": "src/style.rs"
+    },
+    {
+      "path": "src/layout.rs"
+    },
+    {
+      "path": "src/popup_state.rs"
+    },
+    {
+      "path": "src/rewrite.rs"
+    },
+    {
+      "path": "src/hook.rs"
+    },
+    {
+      "path": "src/tray.rs"
+    },
+    {
+      "path": "src/main.rs"
+    },
+    {
+      "path": "src/popup.rs"
+    },
+    {
+      "path": "src/icons.rs"
+    },
+    {
+      "path": "Cargo.toml"
+    },
+    {
+      "path": "Cargo.lock"
+    },
+    {
+      "path": "installer/fixit.iss"
+    },
+    {
+      "path": "README.md"
+    },
+    {
+      "path": "CHANGELOG.md"
+    }
+  ],
+  "base": "736bbf14da6052df489bad4b9db3fc71b6944cb8",
+  "last_verified": "736bbf14da6052df489bad4b9db3fc71b6944cb8",
+  "dirty_at_open": [],
+  "verify": [
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 251,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "47c1a016c5dd9b6f29a03249bc77b2d1bedf6a6c"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 93,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "b91254d4579da0eb11299d7cd1310e7980021acc"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 368,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "1ac89eb9709f1ef4f6d9a7ddb088955faf251612"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 1229,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "c9f7f562589feed4f3e6ab5139c20404b4130cb1"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 1304,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "52b73ab4c0ed6c3fb3c4a8e60cd98cb0071b2561"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 1072,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "959d8db884ed282d969352c4a924e1e924c6867c"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 111,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "8f528d342c0bc6d1eb97f412978cb040507539ba"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 429,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "5150e5d2193bde26e9cdc89bb6927e5cbb0e7f7b"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 425,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "eae0be4551fcc5abbfdbe1b0d8468222eb051be2"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 89,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "b7f9cdc25799bf24a51d2982fd9456f24476f488"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 1944,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "0d469dd7e29c7806a859d2cae066434822b45e85"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 86,
+      "range": "736bbf14da6052df489bad4b9db3fc71b6944cb8..736bbf14da6052df489bad4b9db3fc71b6944cb8",
+      "phase": "full",
+      "tree": "8780e00ec2dd8612e841c78ef856c2d8c59f9971"
+    }
+  ],
+  "pass": 1,
+  "carry_over": [],
+  "displaced": [],
+  "rules": [
+    {
+      "stage": "plan",
+      "files": []
+    },
+    {
+      "stage": "review",
+      "files": []
+    }
+  ],
+  "knowledge": [],
+  "practices": [
+    {
+      "stage": "plan",
+      "ids": [
+        "planning-and-task-breakdown",
+        "api-and-interface-design",
+        "documentation-and-adrs",
+        "threat-model",
+        "performance-plan",
+        "frontend-ui-engineering",
+        "accessibility-checklist"
+      ]
+    },
+    {
+      "stage": "implement",
+      "ids": [
+        "incremental-implementation",
+        "test-driven-development",
+        "source-driven-development",
+        "doubt-driven-development",
+        "browser-testing-with-devtools"
+      ]
+    },
+    {
+      "stage": "review",
+      "ids": [
+        "reviewer",
+        "blind-hunter",
+        "edge-case-hunter",
+        "verification-gap",
+        "intent-alignment",
+        "code-review-specialist",
+        "security-auditor",
+        "test-engineer",
+        "performance"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "task/0",
+      "commits": {
+        ".": "914f388140ca2133dc9307f247ea9b043e3466a0"
+      },
+      "at": "2026-11-29T15:35:26.489Z"
+    },
+    {
+      "name": "task/1",
+      "commits": {
+        ".": "6f4a7aa9072296a48db47d15db8b95d2407a0b3a"
+      },
+      "at": "2026-11-29T15:36:52.132Z"
+    },
+    {
+      "name": "task/2",
+      "commits": {
+        ".": "bc9007297bcc34468939604f233c3eb11a30c74d"
+      },
+      "at": "2026-11-29T15:37:34.395Z"
+    },
+    {
+      "name": "task/3",
+      "commits": {
+        ".": "4c779eba8d5d8d4b07791ddb283beac046591720"
+      },
+      "at": "2026-11-29T15:39:06.028Z"
+    },
+    {
+      "name": "task/4",
+      "commits": {
+        ".": "5eeffa803e7dc00c434b8d100388209629f1525b"
+      },
+      "at": "2026-11-29T15:39:52.395Z"
+    },
+    {
+      "name": "task/5",
+      "commits": {
+        ".": "1799856b37905415d0cf7ba3cfdd45907619d85c"
+      },
+      "at": "2026-11-29T15:40:13.358Z"
+    },
+    {
+      "name": "task/6",
+      "commits": {
+        ".": "6c126f79520612f008b9662ddb32c99b6ba87658"
+      },
+      "at": "2026-11-29T15:41:16.069Z"
+    },
+    {
+      "name": "task/7",
+      "commits": {
+        ".": "fd93f036a41e103fef9a312d8c6e7c6e2ef8a8ce"
+      },
+      "at": "2026-11-29T15:44:00.629Z"
+    },
+    {
+      "name": "task/8",
+      "commits": {
+        ".": "a86267627468e57d3fd333453385cfd85f9ec83f"
+      },
+      "at": "2026-11-29T15:49:27.415Z"
+    },
+    {
+      "name": "task/9",
+      "commits": {
+        ".": "6a0bea682326b718e3fa968d37eb258aa2c0d24e"
+      },
+      "at": "2026-11-29T15:49:39.811Z"
+    },
+    {
+      "name": "task/10",
+      "commits": {
+        ".": "11af6a943afec5929afa4fa7800b9136ef40ff6f"
+      },
+      "at": "2026-11-29T15:50:11.101Z"
+    }
+  ],
+  "baseline": null,
+  "checklist": []
+}

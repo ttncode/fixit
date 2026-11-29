@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- A popup: select text, hold Ctrl and tap F twice. An iOS-style card opens near the text with one tab per style, the result, and Copy / Replace. It follows the light and dark theme, Windows animation settings and High Contrast. Turn it off with `[popup] enabled = false`.
+- The installer's key page explains in three steps how to get a free Gemini key, with an "Open Google AI Studio" link.
+
+### Changed
+
+- A single Ctrl+F reaches apps up to 0.3 s later, while fixit waits to see whether a second F follows. Terminals and keys sent by other tools are not delayed.
+- After a hotkey, fixit now waits up to 3 s (was 1 s) for you to release the keys before copying the selection.
+- The hotkeys put your clipboard back right after copying the selection, instead of after pasting the result.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added
@@ -21,5 +34,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - First version, built from source: press a hotkey in any Windows app to fix or rewrite the selected text with Gemini.
 
+[0.3.0]: https://github.com/ttncode/fixit/releases/tag/v0.3.0
 [0.2.0]: https://github.com/ttncode/fixit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ttncode/fixit/releases/tag/v0.1.0

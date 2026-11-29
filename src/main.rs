@@ -5,10 +5,19 @@
 #[cfg(windows)]
 mod autostart;
 mod config;
+mod doubletap;
 mod gemini;
 mod guard;
+#[cfg(windows)]
+mod hook;
 mod hotkey;
+mod icons;
+mod style;
 mod json;
+mod layout;
+#[cfg(windows)]
+mod popup;
+mod popup_state;
 #[cfg(windows)]
 mod rewrite;
 #[cfg(windows)]
@@ -19,6 +28,12 @@ mod tray;
 fn main() {
     #[cfg(windows)]
     {
+        // Before any window exists, so the popup can size itself per monitor.
+        unsafe {
+            let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+                windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+            );
+        }
         let args: Vec<String> = std::env::args().skip(1).collect();
         let Some(path) = config::path() else {
             tray::message_box("fixit needs the APPDATA environment variable to find its config.");

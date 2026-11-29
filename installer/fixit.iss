@@ -58,15 +58,36 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM fixit.exe"; Flags: runhidden
 [Code]
 var
   KeyPage: TInputQueryWizardPage;
+  StudioLink: TNewStaticText;
+
+procedure OpenStudio(Sender: TObject);
+var
+  ErrorCode: Integer;
+begin
+  ShellExec('open', 'https://aistudio.google.com/apikey', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
 
 procedure InitializeWizard;
 begin
   KeyPage := CreateInputQueryPage(wpLicense, 'Gemini API key',
     'fixit sends the text you select to Google Gemini.',
-    'Paste your Gemini API key. You can get a free one in Google AI Studio (aistudio.google.com). '
-    + 'On the free tier, Google may use what you send and people may read it: never select passwords or confidential text.'
-    + #13#10#13#10 + 'Leave it empty to keep the key you already have.');
+    'To use fixit you need a free Gemini API key:' + #13#10
+    + '  1. Click "Open Google AI Studio" below and sign in with your Google account.' + #13#10
+    + '  2. Click "Create API key".' + #13#10
+    + '  3. Copy the key and paste it into the box below.' + #13#10
+    + 'On the free tier, Google may use what you send and people may read it: never select passwords or confidential text.' + #13#10
+    + 'Leave the box empty to keep the key you already have.');
   KeyPage.Add('API key:', True);
+
+  StudioLink := TNewStaticText.Create(KeyPage);
+  StudioLink.Parent := KeyPage.Surface;
+  StudioLink.Caption := 'Open Google AI Studio';
+  StudioLink.Top := KeyPage.Edits[0].Top + KeyPage.Edits[0].Height + ScaleY(8);
+  StudioLink.Left := KeyPage.Edits[0].Left;
+  StudioLink.Font.Color := clHotLight;
+  StudioLink.Font.Style := [fsUnderline];
+  StudioLink.Cursor := crHand;
+  StudioLink.OnClick := @OpenStudio;
 end;
 
 function HasKey: Boolean;
