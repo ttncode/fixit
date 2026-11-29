@@ -21,6 +21,11 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 "ctrl+alt+b" = "casual"
 [apps."outlook.exe"]
 "ctrl+alt+b" = "professional"
+
+# Ctrl+F F: select text, hold Ctrl and tap F twice for the popup
+[popup]
+enabled = true
+tabs = ["fix", "better", "casual", "professional"]
 "#;
 
 #[derive(Debug)]
@@ -31,7 +36,18 @@ pub struct Config {
     pub styles: BTreeMap<String, String>,
     /// Lower-case exe name → normalised hotkey → style name.
     apps: BTreeMap<String, BTreeMap<String, String>>,
+    pub popup: PopupConfig,
 }
+
+/// The Ctrl+F F popup. `tabs` holds style names, in tab order, at most 5 and no repeats; it is empty
+/// only when there are no styles, and then `enabled` is false.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PopupConfig {
+    pub enabled: bool,
+    pub tabs: Vec<String>,
+}
+
+const MAX_TABS: usize = 5;
 
 impl Config {
     /// The prompt for a normalised hotkey pressed while `exe` (any case) is in front.
@@ -101,7 +117,52 @@ pub fn parse(text: &str) -> Result<Config, String> {
         Some(_) => return Err("config.toml: [apps] must be a table".into()),
     }
 
-    Ok(Config { hotkeys, styles, apps })
+    let popup = popup(&table, &styles)?;
+    Ok(Config { hotkeys, styles, apps, popup })
+}
+
+fn popup(table: &toml::Table, styles: &BTreeMap<String, String>) -> Result<PopupConfig, String> {
+    let default_tabs = || styles.keys().take(MAX_TABS).cloned().collect::<Vec<_>>();
+    let section = match table.get("popup") {
+        None => {
+            let tabs = default_tabs();
+            return Ok(PopupConfig { enabled: !tabs.is_empty(), tabs });
+        }
+        Some(toml::Value::Table(t)) => t,
+        Some(_) => return Err("config.toml: [popup] must be a table".into()),
+    };
+
+    let enabled = match section.get("enabled") {
+        None => true,
+        Some(toml::Value::Boolean(on)) => *on,
+        Some(_) => return Err("config.toml: popup.enabled must be true or false".into()),
+    };
+
+    let tabs = match section.get("tabs") {
+        None => default_tabs(),
+        Some(toml::Value::Array(items)) => {
+            let tabs = items
+                .iter()
+                .map(|item| match item {
+                    toml::Value::String(name) if styles.contains_key(name) => Ok(name.clone()),
+                    toml::Value::String(name) => Err(format!("config.toml: popup.tabs: unknown style {name:?}")),
+                    _ => Err("config.toml: popup.tabs must list style names".to_string()),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            if tabs.is_empty() {
+                return Err("config.toml: popup.tabs must name at least one style".into());
+            }
+            if tabs.len() > MAX_TABS {
+                return Err(format!("config.toml: popup.tabs can hold at most {MAX_TABS} styles"));
+            }
+            if let Some(twice) = tabs.iter().enumerate().find_map(|(i, t)| tabs[..i].contains(t).then_some(t)) {
+                return Err(format!("config.toml: popup.tabs lists {twice:?} twice"));
+            }
+            tabs
+        }
+        Some(_) => return Err("config.toml: popup.tabs must list style names".into()),
+    };
+    Ok(PopupConfig { enabled: enabled && !tabs.is_empty(), tabs })
 }
 
 fn strings(table: &toml::Table, at: &str) -> Result<BTreeMap<String, String>, String> {
@@ -186,6 +247,57 @@ mod tests {
         ensure_file(&path).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "[styles]\n");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    const SIX_STYLES: &str = "[styles]\na = \"A\"\nb = \"B\"\nc = \"C\"\nd = \"D\"\ne = \"E\"\nf = \"F\"\n";
+
+    #[test]
+    fn no_styles_turns_popup_off() {
+        assert_eq!(parse("").unwrap().popup, PopupConfig { enabled: false, tabs: vec![] });
+        assert!(!parse("[popup]\nenabled = true\n").unwrap().popup.enabled);
+    }
+
+    #[test]
+    fn rejects_popup_tab_twice() {
+        let e = parse("[styles]\nfix = \"x\"\n[popup]\ntabs = [\"fix\", \"fix\"]\n").unwrap_err();
+        assert_eq!(e, "config.toml: popup.tabs lists \"fix\" twice");
+    }
+
+    #[test]
+    fn popup_section_parses() {
+        let c = parse(DEFAULT).unwrap();
+        assert_eq!(c.popup, PopupConfig { enabled: true, tabs: vec!["fix".into(), "better".into(), "casual".into(), "professional".into()] });
+    }
+
+    #[test]
+    fn missing_popup_section_defaults() {
+        let c = parse(SIX_STYLES).unwrap();
+        assert_eq!(c.popup, PopupConfig { enabled: true, tabs: ["a", "b", "c", "d", "e"].map(String::from).to_vec() });
+        let c = parse(&format!("{SIX_STYLES}[popup]\nenabled = false\n")).unwrap();
+        assert_eq!(c.popup, PopupConfig { enabled: false, tabs: ["a", "b", "c", "d", "e"].map(String::from).to_vec() });
+    }
+
+    #[test]
+    fn rejects_popup_unknown_tab() {
+        let e = err(&format!("{SIX_STYLES}[popup]\ntabs = [\"a\", \"nope\"]\n"));
+        assert!(e.contains("popup.tabs") && e.contains("nope"), "{e}");
+    }
+
+    #[test]
+    fn rejects_popup_empty_tabs() {
+        assert!(err(&format!("{SIX_STYLES}[popup]\ntabs = []\n")).contains("popup.tabs"));
+    }
+
+    #[test]
+    fn rejects_popup_over_five_tabs() {
+        let e = err(&format!("{SIX_STYLES}[popup]\ntabs = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\"]\n"));
+        assert!(e.contains("popup.tabs") && e.contains('5'), "{e}");
+    }
+
+    #[test]
+    fn rejects_popup_enabled_not_bool() {
+        assert!(err(&format!("{SIX_STYLES}[popup]\nenabled = \"yes\"\n")).contains("popup.enabled"));
+        assert!(err(&format!("{SIX_STYLES}popup = 1\n")).contains("popup"));
     }
 
     #[test]

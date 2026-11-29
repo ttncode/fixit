@@ -73,7 +73,7 @@ Decision: **separate project**. Chord stays a shortcut tool. The new app has its
 
 ### Two modes, one program
 
-1. **Background mode** (default, no arguments): tray app, registers hotkeys from the config with Windows `RegisterHotKey`. Not a low-level keyboard hook, so it can't clash with Chord's Caps Lock handling. Optional start at sign-in.
+1. **Background mode** (default, no arguments): tray app, registers hotkeys from the config with Windows `RegisterHotKey`. Since 0.3.0 it also installs a low-level keyboard hook for the Ctrl+F F popup (below); the hook passes every injected key, so Chord's keys are untouched. Optional start at sign-in.
 2. **One-shot mode**: `fixit <style>` (e.g. `fixit fix`) does one rewrite and exits. For Chord or scripts:
    ```toml
    # chord: global.toml
@@ -98,6 +98,11 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 "ctrl+alt+b" = "casual"
 [apps."outlook.exe"]
 "ctrl+alt+b" = "professional"
+
+# Ctrl+F F: select text, hold Ctrl and tap F twice for the popup
+[popup]
+enabled = true
+tabs = ["fix", "better", "casual", "professional"]
 ```
 
 Saved changes apply on the next use, without restart.
@@ -133,12 +138,15 @@ Saved changes apply on the next use, without restart.
 - [ ] Clipboard content is the same before and after.
 - [ ] `fixit fix` from a Chord `shell` chord works.
 
+### Popup (since 0.3.0)
+
+Select text, hold Ctrl and tap F twice: an iOS-style card opens near the text with one tab per style, the result, and **Copy** / **Replace**. The hook holds a single Ctrl+F back for up to 300 ms to see whether a second F follows, then passes it on, so Find opens slightly later everywhere. `[popup] enabled = false` removes the hook. Look and motion follow iOS 17/18; the values and their sources are in the work record `.kiln/work/20261129-popup-ctrl-f-f-ios-style/spec.md`.
+
 ### Left out on purpose
 
 - Diff view of what changed.
 - Explanations of each mistake / mistake history.
 - Offline model.
-- Own low-level keyboard hook.
 
 ### Open items
 

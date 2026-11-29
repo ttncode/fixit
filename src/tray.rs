@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::SystemTime;
 
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, IsRectEmpty};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
 use windows::Win32::UI::Shell::{
@@ -14,7 +15,7 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos,
-    GetMessageW, HICON, HMENU, HWND_MESSAGE, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MB_OK, MB_TOPMOST, MF_CHECKED,
+    GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowThreadProcessId, GUITHREADINFO, HICON, HMENU, HWND_MESSAGE, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MB_OK, MB_TOPMOST, MF_CHECKED,
     MF_SEPARATOR, MF_STRING, MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
     RegisterWindowMessageW, SW_SHOWNORMAL, SetForegroundWindow, SetTimer, TPM_RETURNCMD, TPM_RIGHTBUTTON,
     TrackPopupMenu, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_HOTKEY, WM_LBUTTONUP, WM_RBUTTONUP,
@@ -32,10 +33,16 @@ const WM_BALLOON: u32 = WM_APP + 2;
 const ID_OPEN: usize = 1;
 const ID_AUTOSTART: usize = 2;
 const ID_QUIT: usize = 3;
+/// Ctrl+F F seen by the keyboard hook.
+pub const WM_APP_POPUP: u32 = WM_APP + 3;
+/// lparam is a `Box<Selection>`, posted by the capture thread.
+const WM_APP_SELECTION: u32 = WM_APP + 4;
 const WATCH_TIMER: usize = 1;
+/// The hook's 300 ms wait for a second F.
 const WATCH_MS: u32 = 2000;
 
-static BUSY: AtomicBool = AtomicBool::new(false);
+/// Set while a rewrite or the popup runs: hotkeys and the popup trigger are ignored meanwhile.
+pub static BUSY: AtomicBool = AtomicBool::new(false);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 
 struct State {
@@ -46,6 +53,13 @@ struct State {
     seen: Option<Option<SystemTime>>,
     /// Normalised hotkey for each registered id (the index).
     registered: Vec<String>,
+}
+
+/// The text to show in the popup, the window it came from, and where it is on screen (physical px).
+pub struct Selection {
+    pub text: String,
+    pub target: isize,
+    pub anchor: RECT,
 }
 
 thread_local! {
@@ -131,6 +145,7 @@ fn modified(path: &PathBuf) -> Option<SystemTime> {
 /// the last good config, and its error is shown once per change.
 fn reload(hwnd: HWND) {
     let mut notes = Vec::new();
+    let mut popup_enabled = None;
     STATE.with_borrow_mut(|state| {
         let Some(state) = state.as_mut() else { return };
         let now = modified(&state.path);
@@ -153,11 +168,17 @@ fn reload(hwnd: HWND) {
                         notes.push(format!("{key} is used by another app"));
                     }
                 }
+                popup_enabled = Some(config.popup.enabled);
                 state.config = Some(config);
             }
             Err(e) => notes.push(e),
         }
     });
+    if let Some(on) = popup_enabled {
+        if let Err(e) = crate::hook::set_enabled(hwnd, on) {
+            notes.push(e);
+        }
+    }
     if !notes.is_empty() {
         balloon(hwnd, &notes.join("\n"));
     }
@@ -182,13 +203,92 @@ fn on_hotkey(hwnd: HWND, id: usize) {
     std::thread::spawn(move || {
         let hwnd = HWND(raw as *mut _);
         if let Outcome::Failed(message) = rewrite::run(&prompt, hwnd) {
-            let boxed = Box::into_raw(Box::new(message));
-            if unsafe { PostMessageW(hwnd, WM_BALLOON, WPARAM(0), LPARAM(boxed as isize)) }.is_err() {
-                drop(unsafe { Box::from_raw(boxed) });
-            }
+            post_balloon(hwnd, message);
         }
         BUSY.store(false, Ordering::Release);
     });
+}
+
+/// Shows `message` as a tray balloon; callable from any thread.
+pub fn post_balloon(hwnd: HWND, message: String) {
+    let boxed = Box::into_raw(Box::new(message));
+    if unsafe { PostMessageW(hwnd, WM_BALLOON, WPARAM(0), LPARAM(boxed as isize)) }.is_err() {
+        drop(unsafe { Box::from_raw(boxed) });
+    }
+}
+
+/// Ctrl+F F: copy the selection on a worker thread, then open the popup on this one.
+fn on_popup_trigger(hwnd: HWND) {
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let target = unsafe { GetForegroundWindow() };
+    let anchor = caret_or_cursor(target);
+    let (raw, target_raw) = (hwnd.0 as usize, target.0 as isize);
+    std::thread::spawn(move || {
+        let hwnd = HWND(raw as *mut _);
+        // The user is likely still holding Ctrl from the double tap.
+        if !rewrite::wait_modifiers_released() {
+            post_balloon(hwnd, "release the hotkey to continue".into());
+            BUSY.store(false, Ordering::Release);
+            return;
+        }
+        // The hook checked the app on the first F; focus may have moved since, maybe to a terminal
+        // where Ctrl+C would stop a running command.
+        let target_now = unsafe { GetForegroundWindow() }.0 as isize == target_raw;
+        if !target_now || crate::guard::blocked(&rewrite::foreground_exe().unwrap_or_default()) {
+            BUSY.store(false, Ordering::Release);
+            return;
+        }
+        match rewrite::capture_selection(hwnd) {
+            Ok(Some(text)) => {
+                let boxed = Box::into_raw(Box::new(Selection { text, target: target_raw, anchor }));
+                if unsafe { PostMessageW(hwnd, WM_APP_SELECTION, WPARAM(0), LPARAM(boxed as isize)) }.is_err() {
+                    drop(unsafe { Box::from_raw(boxed) });
+                    BUSY.store(false, Ordering::Release);
+                }
+            }
+            Ok(None) => BUSY.store(false, Ordering::Release),
+            Err(e) => {
+                post_balloon(hwnd, e);
+                BUSY.store(false, Ordering::Release);
+            }
+        }
+    });
+}
+
+fn on_selection(hwnd: HWND, selection: Box<Selection>) {
+    let setup = STATE.with_borrow(|s| {
+        let config = s.as_ref()?.config.as_ref()?;
+        Some((config.popup.tabs.clone(), config.styles.iter().map(|(k, v)| (k.clone(), v.clone())).collect()))
+    });
+    let Some((tabs, prompts)) = setup else {
+        BUSY.store(false, Ordering::Release);
+        return;
+    };
+    if let Err(e) = crate::popup::open(hwnd, selection, tabs, prompts) {
+        balloon(hwnd, &e);
+        BUSY.store(false, Ordering::Release);
+    }
+}
+
+/// The text caret of the window in front, in screen pixels; apps that draw their own caret
+/// (Chrome, Electron) report none, and the mouse position stands in.
+fn caret_or_cursor(target: HWND) -> RECT {
+    unsafe {
+        let thread = GetWindowThreadProcessId(target, None);
+        let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        if GetGUIThreadInfo(thread, &mut info).is_ok() && !info.hwndCaret.is_invalid() && !IsRectEmpty(&info.rcCaret).as_bool() {
+            let mut top_left = POINT { x: info.rcCaret.left, y: info.rcCaret.top };
+            let mut bottom_right = POINT { x: info.rcCaret.right, y: info.rcCaret.bottom };
+            let _ = ClientToScreen(info.hwndCaret, &mut top_left);
+            let _ = ClientToScreen(info.hwndCaret, &mut bottom_right);
+            return RECT { left: top_left.x, top: top_left.y, right: bottom_right.x, bottom: bottom_right.y };
+        }
+        let mut cursor = POINT::default();
+        let _ = GetCursorPos(&mut cursor);
+        RECT { left: cursor.x, top: cursor.y, right: cursor.x + 1, bottom: cursor.y + 1 }
+    }
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
@@ -286,6 +386,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     match msg {
         WM_HOTKEY => on_hotkey(hwnd, wparam.0),
         WM_TIMER if wparam.0 == WATCH_TIMER => reload(hwnd),
+        WM_APP_POPUP => on_popup_trigger(hwnd),
+        WM_APP_SELECTION => on_selection(hwnd, unsafe { Box::from_raw(lparam.0 as *mut Selection) }),
         WM_BALLOON => {
             let message = unsafe { Box::from_raw(lparam.0 as *mut String) };
             balloon(hwnd, &message);

@@ -30,7 +30,7 @@ On any error the selected text stays as it was, and a short message appears.
 
 1. Download `fixit-setup-<version>.exe` from [Releases](https://github.com/ttncode/fixit/releases).
 2. Run it. The installer is not signed, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. No admin rights are needed.
-3. Paste your Gemini API key when setup asks for it. Tick **Start fixit when I sign in** if you want it at every sign-in.
+3. Paste your Gemini API key when setup asks for it. The page shows how to get one in three steps, with an **Open Google AI Studio** link. Leave **Start fixit when I sign in** ticked if you want it at every sign-in.
 4. Finish setup. fixit starts in the notification area. Right-click its icon for **Open config**, **Start with Windows** and **Quit**.
 
 On the free tier, Google may use what you send to improve its products, and people may read it. Never select passwords, tokens or confidential text.
@@ -56,6 +56,26 @@ From a [Chord](https://github.com/ttncode/chord) chord file:
 
 `Ctrl+Z` in the app should bring the original text back. This is on the manual checklist and not yet checked.
 
+## Popup
+
+Select text, hold **Ctrl** and tap **F** twice. A card opens near the text and starts rewriting it with the first style. Pick another style from the tabs at the top; each one is fetched once and kept while the card is open.
+
+| Action | Mouse | Keyboard |
+|---|---|---|
+| Change style | click a tab | Left / Right |
+| Copy the result | **Copy** | Ctrl+C |
+| Replace the selection | **Replace** | Enter |
+| Close | the × button, or click anywhere else | Esc |
+| Move between controls | | Tab / Shift+Tab |
+
+The card follows the Windows light or dark theme, uses plain fades when Windows animations are turned off, and uses the system colors in High Contrast.
+
+To spot Ctrl+F F, fixit watches the keyboard with a system-wide hook. It looks only for Ctrl and F, never stores or logs keys, and is off when `enabled = false`. Some security tools flag programs that do this.
+
+**Copy** puts the result in your clipboard like any copy, so it shows in Win+V history and clipboard sync. Replace and the hotkeys do not.
+
+**The trade-off:** to see a second F, fixit holds a single Ctrl+F back for up to 0.3 s before passing it on, so Find opens that much later in every app. Ctrl+F sent by other tools (Chord, AutoHotkey) is never held back, and terminals are left alone. To turn the popup off, set `enabled = false` under `[popup]` in the config.
+
 ## Config
 
 `%APPDATA%\fixit\config.toml`, created with these defaults on first start:
@@ -80,6 +100,7 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 
 - Hotkeys: `ctrl`, `alt`, `shift`, `win`, plus one key (`a`–`z`, `0`–`9`, `f1`–`f24`, `space`, `enter`, `tab`, `insert`, `delete`, `home`, `end`, `pageup`, `pagedown`, `up`, `down`, `left`, `right`).
 - An `[apps]` hotkey must also be in `[hotkeys]`. It only changes the style.
+- `[popup]`: `enabled` turns the Ctrl+F F popup on or off; `tabs` lists up to 5 styles, in tab order. Without a `[popup]` section the popup is on and shows the first 5 styles.
 - Saved changes apply within 2 seconds, without a restart. If the file has an error, fixit keeps the last good config and shows the error.
 
 ## Behaviour and limits
@@ -106,7 +127,7 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 
 Every pull request builds the installer on Windows and keeps it as a workflow artifact.
 
-The modules `json`, `hotkey`, `config`, `gemini` and `guard` are pure and tested. `rewrite`, `tray` and `autostart` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
+The modules `json`, `hotkey`, `config`, `gemini`, `guard`, `doubletap`, `layout`, `popup_state` and `style` are pure and tested. `rewrite`, `tray`, `autostart`, `hook` and `popup` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
 
 - Switching windows while the request runs: nothing is pasted, and a message appears.
 - `fixit fix` from Chord, before the tray app has ever run: the config is created and the rewrite works.
@@ -114,8 +135,21 @@ The modules `json`, `hotkey`, `config`, `gemini` and `guard` are pure and tested
 - A Windows user name with non-ASCII letters (the request file sits in `%TEMP%`).
 - With fixit running, `setx GEMINI_API_KEY "<other key>"`: the next hotkey press uses the new key, with no restart.
 
+Popup (Ctrl+F F):
+
+- In Notepad, Chrome, Slack and Antigravity: select text, Ctrl+F F opens the card near the text; each tab shows its result; Copy and Replace work; Esc, × and clicking elsewhere close it.
+- A single Ctrl+F still opens Find (slightly later); holding Ctrl+F opens Find once.
+- With Chord running: Chord's own chords still work, and Ctrl+F F still opens the card.
+- In Windows Terminal: Ctrl+F opens Find at once and no card appears.
+- Dark and light theme; Windows "Animation effects" off gives fades only; High Contrast uses system colors.
+- Alt+F4 on the card closes it, and Ctrl+F F works again right after.
+- In Notepad run as administrator: Ctrl+F opens Find at once and no card appears.
+- Ctrl+F then quickly typing a word: Find gets every letter, in order.
+- Tab to ×, Copy or Replace and press Space: that control acts. Enter on × closes, never replaces.
+
 Installer, on the draft release before publishing it:
 
+- The key page shows the three steps; **Open Google AI Studio** opens https://aistudio.google.com/apikey, and the "Create API key" wording matches the page.
 - Fresh install with a key: fixit launches from the last page, and the first hotkey press works without signing out.
 - Run setup again and leave the key empty: the existing key is kept.
 - Leave the key empty with no key set: a confirmation appears; Back and Cancel write nothing.
@@ -123,6 +157,57 @@ Installer, on the draft release before publishing it:
 - **Start fixit when I sign in**: fixit starts at the next sign-in.
 - Uninstall: fixit, the Start menu entry and the `Run` value are gone, even one written by the tray's **Start with Windows**; `%APPDATA%\fixit` and `GEMINI_API_KEY` remain.
 - The icon shows on the installer, `fixit.exe`, the tray and the Start menu.
+
+## Credits
+
+The popup's icons are from [Lucide](https://lucide.dev), redrawn as vector shapes: copy and arrow-left-right under the ISC license, check and x (from [Feather](https://feathericons.com)) under the MIT license.
+
+<details>
+<summary>License notices</summary>
+
+```
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+```
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+</details>
 
 ## License
 
