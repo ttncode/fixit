@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "id": "20261129-release-fixit-as-desktop-app-ci",
+  "follows": "20261129-improve-readme-status-line-requirements-how",
+  "status": "reviewed",
+  "session_id": "cdd78214-5a99-4cbe-90e3-d30ccc430cc9",
+  "path": "full",
+  "type": "feat",
+  "auto": false,
+  "stage": "SHIP",
+  "step": null,
+  "gates": {
+    "spec": {
+      "decision": "approved",
+      "artifact_sha": "a8f85b23829ee2b639e1d8f3d1929663160121b0cdf4e1fda0a9121f2d80b182",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:12:48.364Z"
+    },
+    "plan": {
+      "decision": "approved",
+      "artifact_sha": "b6d26eede3e021cf669daf8a01b22178c402e55eb8fa8568430e008b7f0bfc65",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:13:47.913Z"
+    },
+    "review": {
+      "decision": "approved",
+      "artifact_sha": "0d9ad135656cad575f95967fd6df13ce1b855f53f015a467e63d398eb8e35ae8",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:22:13.162Z"
+    },
+    "ship": {
+      "decision": "approved",
+      "artifact_sha": "0d9ad135656cad575f95967fd6df13ce1b855f53f015a467e63d398eb8e35ae8",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:22:34.009Z"
+    }
+  },
+  "predicted": [
+    {
+      "path": "src/gemini.rs"
+    },
+    {
+      "path": "src/rewrite.rs"
+    },
+    {
+      "path": "src/tray.rs"
+    },
+    {
+      "path": "Cargo.toml"
+    },
+    {
+      "path": "Cargo.lock"
+    },
+    {
+      "path": "build.rs"
+    },
+    {
+      "path": "assets/make-icon.py"
+    },
+    {
+      "path": "assets/fixit.ico"
+    },
+    {
+      "path": "assets/fixit.rc"
+    },
+    {
+      "path": "installer/fixit.iss"
+    },
+    {
+      "path": ".github/workflows/release.yml"
+    },
+    {
+      "path": "LICENSE"
+    },
+    {
+      "path": "CHANGELOG.md"
+    },
+    {
+      "path": "README.md"
+    }
+  ],
+  "base": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+  "last_verified": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+  "dirty_at_open": [],
+  "verify": [
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 134,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "17faa712757f836818f6b5b80384d9252e6c0cc6"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 63,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "9163b1d1544f443d00d6d47fff8326dbff3d780b"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 676,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "093ee100fdc46e74c8a26a23a455d233a504daea"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 78,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "ca1ceab068aed3a33d3689e28813c67a44a16efb"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 109,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "db2cfc052d5211470b2050a588bc4569627ea4c9"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 93,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "c00e69cde24c621ed50a0baf9466cf60dc216324"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 105,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "add518c6df68f13c0478f7790f1f3cc679090a59"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 77,
+      "range": "ef07dacb55ae70bce46dbf94fb8f19ea83618d4d..ef07dacb55ae70bce46dbf94fb8f19ea83618d4d",
+      "phase": "full",
+      "tree": "add518c6df68f13c0478f7790f1f3cc679090a59"
+    }
+  ],
+  "pass": 1,
+  "carry_over": [],
+  "displaced": [],
+  "rules": [
+    {
+      "stage": "plan",
+      "files": []
+    },
+    {
+      "stage": "review",
+      "files": []
+    }
+  ],
+  "knowledge": [],
+  "practices": [
+    {
+      "stage": "investigate",
+      "ids": [
+        "interview-me",
+        "spec-driven-development"
+      ]
+    },
+    {
+      "stage": "plan",
+      "ids": [
+        "planning-and-task-breakdown",
+        "api-and-interface-design",
+        "documentation-and-adrs",
+        "threat-model",
+        "frontend-ui-engineering",
+        "accessibility-checklist"
+      ]
+    },
+    {
+      "stage": "implement",
+      "ids": [
+        "incremental-implementation",
+        "test-driven-development",
+        "source-driven-development",
+        "doubt-driven-development",
+        "ci-cd-and-automation",
+        "browser-testing-with-devtools"
+      ]
+    },
+    {
+      "stage": "review",
+      "ids": [
+        "reviewer",
+        "blind-hunter",
+        "edge-case-hunter",
+        "verification-gap",
+        "intent-alignment",
+        "code-review-specialist",
+        "security-auditor",
+        "test-engineer"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "task/0",
+      "commits": {
+        ".": "fc8de89d138f6fbbd4c86dced9cbe24eb3ed1cda"
+      },
+      "at": "2026-11-29T09:13:47.944Z"
+    },
+    {
+      "name": "task/1",
+      "commits": {
+        ".": "8f993f2a371bf0fc0593a104758436b34dccf374"
+      },
+      "at": "2026-11-29T09:14:38.687Z"
+    },
+    {
+      "name": "task/2",
+      "commits": {
+        ".": "3bdcc0a74f0e9ed32861593ef5e05d6efb54fd2b"
+      },
+      "at": "2026-11-29T09:15:35.974Z"
+    },
+    {
+      "name": "task/3",
+      "commits": {
+        ".": "4e6d6eb9df2385a23dd71395056d6a4976db215b"
+      },
+      "at": "2026-11-29T09:16:07.390Z"
+    },
+    {
+      "name": "task/4",
+      "commits": {
+        ".": "abe8f71ca9ae925cd0e73e734a0eedc07de8190f"
+      },
+      "at": "2026-11-29T09:16:44.334Z"
+    },
+    {
+      "name": "task/5",
+      "commits": {
+        ".": "cbab513dbe548c813cae6253ec9040fd09be47d9"
+      },
+      "at": "2026-11-29T09:17:06.114Z"
+    }
+  ],
+  "baseline": null,
+  "checklist": []
+}

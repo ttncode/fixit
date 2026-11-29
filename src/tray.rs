@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::SystemTime;
 
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
 use windows::Win32::UI::Shell::{
@@ -14,7 +14,7 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos,
-    GetMessageW, HMENU, HWND_MESSAGE, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MB_OK, MB_TOPMOST, MF_CHECKED,
+    GetMessageW, HICON, HMENU, HWND_MESSAGE, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MB_OK, MB_TOPMOST, MF_CHECKED,
     MF_SEPARATOR, MF_STRING, MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
     RegisterWindowMessageW, SW_SHOWNORMAL, SetForegroundWindow, SetTimer, TPM_RETURNCMD, TPM_RIGHTBUTTON,
     TrackPopupMenu, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_HOTKEY, WM_LBUTTONUP, WM_RBUTTONUP,
@@ -198,11 +198,21 @@ fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
         uID: 1,
         uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
         uCallbackMessage: WM_TRAY,
-        hIcon: unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or_default() },
+        hIcon: app_icon(),
         ..Default::default()
     };
     copy_wide(&mut data.szTip, "fixit");
     data
+}
+
+/// The icon embedded by build.rs (resource 1); GNU builds have none and get the stock icon.
+fn app_icon() -> HICON {
+    unsafe {
+        GetModuleHandleW(None)
+            .ok()
+            .and_then(|module| LoadIconW(HINSTANCE::from(module), PCWSTR(1 as _)).ok())
+            .unwrap_or_else(|| LoadIconW(None, IDI_APPLICATION).unwrap_or_default())
+    }
 }
 
 /// Truncates to fit and always leaves a terminating NUL.

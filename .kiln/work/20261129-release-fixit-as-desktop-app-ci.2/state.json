@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "20261129-release-fixit-as-desktop-app-ci.2",
+  "follows": "20261129-release-fixit-as-desktop-app-ci",
+  "status": "reviewed",
+  "session_id": "cdd78214-5a99-4cbe-90e3-d30ccc430cc9",
+  "path": "bounded",
+  "type": "fix",
+  "auto": false,
+  "stage": "VERIFY",
+  "step": null,
+  "gates": {
+    "plan": {
+      "decision": "approved",
+      "artifact_sha": "5dd782acc3e5a51b2ab64b2e65ef33d946b663671a666f0113d5348042b97809",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:25:36.722Z"
+    },
+    "review": {
+      "decision": "approved",
+      "artifact_sha": "53ff55f4c1faec9838e8b520d899dd4800889308a26ff437d01e4ed4592ea4c0",
+      "answer": "ruled by auto mode, not by the user",
+      "by": "auto",
+      "at": "2026-11-29T09:27:37.397Z"
+    }
+  },
+  "predicted": [
+    {
+      "path": "src/config.rs"
+    }
+  ],
+  "base": "828d4fa6cfb7a383907f5dbd59249c792e7482cd",
+  "last_verified": "828d4fa6cfb7a383907f5dbd59249c792e7482cd",
+  "dirty_at_open": [],
+  "verify": [
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 79,
+      "range": "828d4fa6cfb7a383907f5dbd59249c792e7482cd..828d4fa6cfb7a383907f5dbd59249c792e7482cd",
+      "phase": "full",
+      "tree": "add518c6df68f13c0478f7790f1f3cc679090a59"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 189,
+      "range": "828d4fa6cfb7a383907f5dbd59249c792e7482cd..828d4fa6cfb7a383907f5dbd59249c792e7482cd",
+      "phase": "full",
+      "tree": "47c1a016c5dd9b6f29a03249bc77b2d1bedf6a6c"
+    },
+    {
+      "id": "unit",
+      "cmd": "$HOME/.cargo/bin/cargo test && $HOME/.cargo/bin/cargo check --target x86_64-pc-windows-gnu",
+      "exit": 0,
+      "ms": 101,
+      "range": "828d4fa6cfb7a383907f5dbd59249c792e7482cd..828d4fa6cfb7a383907f5dbd59249c792e7482cd",
+      "phase": "full",
+      "tree": "47c1a016c5dd9b6f29a03249bc77b2d1bedf6a6c"
+    }
+  ],
+  "pass": 1,
+  "carry_over": [],
+  "displaced": [],
+  "rules": [
+    {
+      "stage": "plan",
+      "files": []
+    },
+    {
+      "stage": "review",
+      "files": []
+    }
+  ],
+  "knowledge": [],
+  "practices": [
+    {
+      "stage": "investigate",
+      "ids": []
+    },
+    {
+      "stage": "plan",
+      "ids": [
+        "planning-and-task-breakdown"
+      ]
+    },
+    {
+      "stage": "review",
+      "ids": [
+        "reviewer",
+        "blind-hunter",
+        "edge-case-hunter",
+        "verification-gap",
+        "intent-alignment",
+        "code-review-specialist",
+        "security-auditor",
+        "test-engineer"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "task/0",
+      "commits": {
+        ".": "6c1fead11befdd31f55994917ab2e748a13f79f2"
+      },
+      "at": "2026-11-29T09:25:36.756Z"
+    },
+    {
+      "name": "task/1",
+      "commits": {
+        ".": "99ee21588d93d514bf075c1bcf9634f09ae74f89"
+      },
+      "at": "2026-11-29T09:25:51.190Z"
+    }
+  ],
+  "baseline": null,
+  "checklist": []
+}

@@ -12,6 +12,7 @@ use windows::Win32::System::DataExchange::{
     RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RegGetValueW};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
@@ -247,10 +248,7 @@ unsafe fn put(format: u32, data: &[u8]) -> Result<(), String> {
 }
 
 fn ask_gemini(prompt: &str, text: &str) -> Result<String, String> {
-    let key = std::env::var("GEMINI_API_KEY").unwrap_or_default();
-    if key.trim().is_empty() {
-        return Err("GEMINI_API_KEY is not set".into());
-    }
+    let key = gemini::pick_key(registry_key(), std::env::var("GEMINI_API_KEY").ok())?;
     let model = std::env::var("GEMINI_MODEL").unwrap_or_else(|_| gemini::DEFAULT_MODEL.into());
     gemini::check_model(&model)?;
 
@@ -275,6 +273,34 @@ fn ask_gemini(prompt: &str, text: &str) -> Result<String, String> {
         return Err(format!("Could not reach Gemini: {}", stderr.lines().next().unwrap_or("curl failed")));
     }
     gemini::parse_reply(&stdout)
+}
+
+/// The user variable as `setx` and the installer store it. Read on each request, so a key set
+/// after fixit started works without a restart.
+fn registry_key() -> Option<String> {
+    let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ;
+    let mut bytes = 0u32;
+    unsafe {
+        let sized = RegGetValueW(HKEY_CURRENT_USER, w!("Environment"), w!("GEMINI_API_KEY"), flags, None, None, Some(&mut bytes));
+        if sized.is_err() {
+            return None;
+        }
+        let mut wide = vec![0u16; (bytes as usize).div_ceil(2)];
+        let read = RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Environment"),
+            w!("GEMINI_API_KEY"),
+            flags,
+            None,
+            Some(wide.as_mut_ptr().cast()),
+            Some(&mut bytes),
+        );
+        if read.is_err() {
+            return None;
+        }
+        wide.truncate(bytes as usize / 2);
+        Some(String::from_utf16_lossy(&wide).trim_end_matches('\0').to_owned())
+    }
 }
 
 fn curl(key: &str, model: &str, body_path: &std::path::Path) -> Result<std::process::Output, String> {
