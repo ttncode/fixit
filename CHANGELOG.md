@@ -4,6 +4,15 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Drag the popup card by any empty spot; it then stays where you put it.
+- **Ctrl+R** in the popup replaces the selection and closes the card, like Enter.
+
+### Changed
+
+- The pointer becomes a hand over the popup's tabs and buttons, and stays an arrow over a button you cannot use yet.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

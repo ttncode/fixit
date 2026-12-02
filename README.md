@@ -77,6 +77,8 @@ fixit runs in the notification area. Select text in any app, then:
 | `Ctrl+Alt+B` | Rewrite to sound natural and clear. Replaces the selection. |
 | Hold `Ctrl`, tap `F` twice | Open the popup: compare styles, then **Copy** or **Replace**. |
 
+In the popup: `Left`/`Right` change style, `Ctrl+C` copies, `Enter` or `Ctrl+R` replaces, `Esc` closes. Drag the card by any empty spot to move it.
+
 If nothing is selected, fixit leaves the text alone. On an error, it shows a short message and the original text stays untouched. Your clipboard is restored after each rewrite.
 
 The tray menu has **Open config**, **Start with Windows**, **Check for updates**, **Help → What's new** and **Help → Report a bug** (opens the bug form with your version filled in), and **Quit fixit**.
