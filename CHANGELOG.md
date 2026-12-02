@@ -4,6 +4,17 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Added
+
+- Drag the popup card by any empty spot; it then stays where you put it.
+- **Ctrl+R** in the popup replaces the selection and closes the card, like Enter.
+
+### Changed
+
+- The pointer becomes a hand over the popup's tabs and buttons, and stays an arrow over a button you cannot use yet.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
@@ -21,5 +32,6 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 - fixit does nothing in terminals (Windows Terminal, PowerShell, cmd), so it never stops a running command.
 - The installer is not code-signed yet: Windows may show *Windows protected your PC*. Click **More info → Run anyway**.
 
-[Unreleased]: https://github.com/ttncode/fixit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ttncode/fixit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ttncode/fixit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ttncode/fixit/releases/tag/v0.1.0

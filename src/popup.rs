@@ -43,8 +43,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, ReleaseCapture, SetCapture, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GetForegroundWindow, GetWindowThreadProcessId,
-    IDC_ARROW, KillTimer, LoadCursorW, PostMessageW, RegisterClassW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId,
+    IDC_ARROW, IDC_HAND, KillTimer, LoadCursorW, SetCursor, PostMessageW, RegisterClassW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
     SW_HIDE, SW_SHOW, WM_CLOSE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetForegroundWindow, SetTimer, ShowWindow,
     SystemParametersInfoW, ULW_ALPHA, UpdateLayeredWindow, WINDOW_STYLE, WM_ACTIVATE, WM_APP, WM_DESTROY,
     WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_TIMER, WNDCLASSW,
@@ -73,6 +73,9 @@ const VK_RIGHT: u16 = 0x27;
 const VK_SHIFT: i32 = 0x10;
 const VK_CONTROL: i32 = 0x11;
 const VK_C: u16 = 0x43;
+const VK_R: u16 = 0x52;
+const WM_SETCURSOR: u32 = 0x0020;
+const HTCLIENT: usize = 1;
 const VK_SPACE: u16 = 0x20;
 /// Close the popup (focus left it, Alt+F4, the × button's keyboard path).
 const WM_APP_DISMISS: u32 = WM_APP + 12;
@@ -153,6 +156,11 @@ struct Popup {
     thumb_started: Option<Instant>,
     hover: Option<Target>,
     pressed: Option<Target>,
+    /// Card top-left (DIP) where the user dropped it; then it no longer follows the text.
+    pinned: Option<(f32, f32)>,
+    /// Where the card was last drawn (DIP), and a drag in progress: cursor and card at its start.
+    origin: (f32, f32),
+    drag: Option<(POINT, (f32, f32))>,
     focus: Option<Target>,
     focus_visible: bool,
     /// Eased 0..1 per target: hover and press highlights.
@@ -220,6 +228,9 @@ pub fn open(tray: HWND, selection: Box<Selection>, tabs: Vec<String>, prompts: H
         thumb_started: None,
         hover: None,
         pressed: None,
+        pinned: None,
+        origin: (0.0, 0.0),
+        drag: None,
         focus: None,
         focus_visible: false,
         hover_amount: HashMap::new(),
@@ -387,7 +398,9 @@ impl Popup {
 
         let l = self.layout();
         let card = (l.card.w, l.card.h);
-        let (cx, cy, edge) = layout::place(self.anchor, card, self.work, layout::ANCHOR_GAP);
+        let (placed_x, placed_y, edge) = layout::place(self.anchor, card, self.work, layout::ANCHOR_GAP);
+        let (cx, cy) = self.pinned.unwrap_or((placed_x, placed_y));
+        self.origin = (cx, cy);
         let m = layout::SHADOW_MARGIN;
         let size_px = (((card.0 + 2.0 * m) * self.scale).ceil() as i32, ((card.1 + 2.0 * m) * self.scale).ceil() as i32);
         if self.ensure_surface(size_px).is_err() {
@@ -1048,6 +1061,29 @@ impl Popup {
     }
 
     /// Client pixels → card DIP (ignores the appear zoom, which lasts a third of a second).
+    /// A pointing hand over anything that reacts to a click; disabled Copy/Replace keep the arrow.
+    fn points_at_control(&self) -> bool {
+        let mut cursor = POINT::default();
+        let _ = unsafe { GetCursorPos(&mut cursor) };
+        let x = cursor.x as f32 / self.scale - self.origin.0;
+        let y = cursor.y as f32 / self.scale - self.origin.1;
+        match self.hit(x, y) {
+            Some(Target::Copy | Target::Replace) => self.state.can_act(),
+            Some(_) => true,
+            None => false,
+        }
+    }
+
+    fn drag_to(&mut self) {
+        let Some((start, card_at_start)) = self.drag else { return };
+        let mut cursor = POINT::default();
+        let _ = unsafe { GetCursorPos(&mut cursor) };
+        let dx = (cursor.x - start.x) as f32 / self.scale;
+        let dy = (cursor.y - start.y) as f32 / self.scale;
+        self.pinned = Some((card_at_start.0 + dx, card_at_start.1 + dy));
+        self.render();
+    }
+
     fn to_card(&self, lparam: LPARAM) -> (f32, f32) {
         let x = (lparam.0 & 0xFFFF) as i16 as f32;
         let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
@@ -1074,6 +1110,7 @@ impl Popup {
                 _ => self.activate(Target::Replace),
             },
             VK_C if ctrl => self.copy(),
+            VK_R if ctrl => self.activate(Target::Replace),
             VK_TAB => {
                 self.focus_visible = true;
                 let at = self.focus.and_then(|f| order.iter().position(|t| *t == f));
@@ -1356,7 +1393,23 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         WM_CLOSE => {
             let _ = unsafe { PostMessageW(hwnd, WM_APP_DISMISS, WPARAM(0), LPARAM(0)) };
         }
+        WM_SETCURSOR if lparam.0 as usize & 0xFFFF == HTCLIENT => {
+            let mut hand = false;
+            with_popup(|p| hand = p.drag.is_none() && p.points_at_control());
+            let cursor = if hand { IDC_HAND } else { IDC_ARROW };
+            unsafe { SetCursor(LoadCursorW(None, cursor).unwrap_or_default()) };
+            return LRESULT(1);
+        }
         WM_MOUSEMOVE => with_popup(|p| {
+            if p.drag.is_some() {
+                // Capture can be lost without a button-up (Alt+Tab): a move without the button ends the drag.
+                const MK_LBUTTON: usize = 0x0001;
+                if wparam.0 & MK_LBUTTON != 0 {
+                    p.drag_to();
+                    return;
+                }
+                p.drag = None;
+            }
             if !p.tracking_leave {
                 let mut track = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: p.hwnd, dwHoverTime: 0 };
                 p.tracking_leave = unsafe { TrackMouseEvent(&mut track) }.is_ok();
@@ -1377,11 +1430,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             let (x, y) = p.to_card(lparam);
             p.pressed = p.hit(x, y);
             p.focus_visible = false;
+            // Anywhere on the card that is not a control drags it.
+            if p.pressed.is_none() && p.dismiss.is_none() && p.layout().card.contains(x, y) {
+                let mut cursor = POINT::default();
+                let _ = unsafe { GetCursorPos(&mut cursor) };
+                p.drag = Some((cursor, p.origin));
+            }
             unsafe { SetCapture(p.hwnd) };
             p.kick();
         }),
         WM_LBUTTONUP => with_popup(|p| {
             let _ = unsafe { ReleaseCapture() };
+            p.drag = None;
             let (x, y) = p.to_card(lparam);
             let released = p.hit(x, y);
             if let Some(target) = p.pressed.take().filter(|t| Some(*t) == released) {
