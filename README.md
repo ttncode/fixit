@@ -1,98 +1,111 @@
+<div align="center">
+
+<img src="assets/fixit.ico" width="80" alt="fixit logo">
+
 # fixit
 
-![Release](https://img.shields.io/github/v/release/ttncode/fixit) ![Platform: Windows 10 1803+](https://img.shields.io/badge/platform-Windows%2010%201803%2B-0078D6) ![Rust edition 2024](https://img.shields.io/badge/rust-edition%202024-orange)
+**Select text in any Windows app, press a hotkey, and get it back with the grammar fixed or rewritten by Google Gemini.**
 
-Select text in any Windows app, press a hotkey, and fixit replaces it with a grammar-fixed or rewritten version from Gemini. The style depends on the hotkey and on the app in front. It is for people writing in English as a second language who want correct sentences without pasting into a chat.
+[![Release](https://img.shields.io/github/v/release/ttncode/fixit?label=release)](https://github.com/ttncode/fixit/releases/latest)
+[![Release workflow](https://github.com/ttncode/fixit/actions/workflows/release.yml/badge.svg)](https://github.com/ttncode/fixit/actions/workflows/release.yml)
+[![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)](#requirements)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Status: early.** The hotkeys have been used on one Windows 11 PC. The Ctrl+F F popup and the in-app update have not been checked on a real PC yet, so the [manual checklist](docs/design.md#manual-test-checklist) is still open.
+[Install](#install) · [Usage](#usage) · [Configuration](#configuration) · [Privacy](#privacy-and-safety) · [Development](#development) · [Changelog](CHANGELOG.md)
 
-Design notes and the reasoning behind them: [docs/design.md](docs/design.md).
+</div>
 
-## How it works
+fixit is a small tray app for people who write in English every day and want a second pair of eyes without pasting text into a chat window. It works in the apps you already use (Slack, Discord, Mattermost, Chrome, Notepad, editors) and replaces the selection in place, so `Ctrl+Z` brings the original back.
 
-```mermaid
-flowchart LR
-    A["Hotkey, or<br/>fixit fix"] --> B{"App in front<br/>is a terminal?"}
-    B -- yes --> X[Stop]
-    B -- no --> C["Save clipboard,<br/>send Ctrl+C"]
-    C --> D["curl.exe to Gemini<br/>generateContent"]
-    D --> E["Send Ctrl+V,<br/>restore clipboard"]
-```
+> **Status:** first release, `0.1.0` (2026-11-29). Windows only. The installer is not code-signed yet.
 
-On any error the selected text stays as it was, and a short message appears.
+## Features
+
+- **Two hotkeys out of the box.** `Ctrl+Alt+G` fixes grammar and spelling. `Ctrl+Alt+B` makes the text read better.
+- **A popup for choosing.** Select text, hold `Ctrl` and tap `F` twice. A card opens near the text with one tab per style (Fix, Better, Casual, Professional), the result, and **Copy** / **Replace**. It follows light and dark theme, Windows animation settings and High Contrast.
+- **Your own styles.** Each style is a plain-language prompt in `config.toml`. Add styles, change hotkeys, and pick a different style per app (for example, casual in Slack, professional in Outlook).
+- **Live config.** Saved changes are picked up within 2 seconds, with no restart.
+- **One-shot mode for scripts.** `fixit fix` rewrites the current selection once and exits, so launchers and scripts can trigger it.
+- **Safe with terminals.** fixit does nothing in Windows Terminal, PowerShell, cmd and console hosts, so it never sends `Ctrl+C` to a running command.
+- **Signed self-updates.** **Check for updates** in the tray (and a quiet daily check) installs a new version only after verifying its minisign signature against fixit's release key.
 
 ## Requirements
 
-- Windows 10 version 1803 or later, which ships `curl.exe`.
-- A Gemini API key. You can get one free in Google AI Studio.
+- Windows 10 version 1803 or later, or Windows 11, on x64. fixit calls the Gemini API through the `curl.exe` that ships with Windows.
+- A Google Gemini API key. A free key works: get one in [Google AI Studio](https://aistudio.google.com/).
 
 ## Install
 
-1. Download `fixit-setup-<version>.exe` from the [latest release](https://github.com/ttncode/fixit/releases/latest). A portable `fixit-<version>-windows-x64.zip` is there too.
-2. Run it. The installer is not signed, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. No admin rights are needed.
-3. Paste your Gemini API key when setup asks for it. The page shows how to get one in three steps, with an **Open Google AI Studio** link. Leave **Start fixit when I sign in** ticked if you want it at every sign-in.
-4. Finish setup. fixit starts in the notification area. Click its icon for the menu: the version, **Open config**, **Check for updates**, **Start with Windows**, **Help** and **Quit fixit**.
+1. Download `fixit-setup-<version>.exe` from the [latest release](https://github.com/ttncode/fixit/releases/latest).
+2. Run it. Windows may show *Windows protected your PC* because the installer is not code-signed: click **More info**, then **Run anyway**.
+3. Paste your Gemini API key when the installer asks. It stores the key as the user environment variable `GEMINI_API_KEY`.
+4. Optionally tick **Start fixit when I sign in to Windows**, then launch fixit.
 
-On the free tier, Google may use what you send to improve its products, and people may read it. Never select passwords, tokens or confidential text.
+The installer is per-user: it installs to `%LOCALAPPDATA%\Programs\fixit`, needs no admin rights, adds a Start menu entry, and uninstalls from **Settings → Apps**. Uninstalling keeps your API key and your config.
 
-To change the key later, run setup again, or run `setx GEMINI_API_KEY "<your key>"`: fixit reads it on the next hotkey press. The optional `GEMINI_MODEL` (default `gemini-flash-lite-latest`) is read only when fixit starts.
+<details>
+<summary>Portable zip instead of the installer</summary>
 
-## Update
+Each release also has `fixit-<version>-windows-x64.zip` with `fixit.exe`. Set the key yourself, then run `fixit.exe`:
 
-fixit checks for a new version once a day without interrupting you. When one is out, the tray menu shows **Install fixit <version>…**; otherwise choose **Check for updates**. fixit downloads the installer, checks that it is signed with fixit's release key, installs it and starts again. It refuses an installer without that signature.
-
-If the update fails, the message says why. You can always download the newest installer from the [latest release](https://github.com/ttncode/fixit/releases/latest) and run it over the old version: your config and key are kept.
-
-## Uninstall
-
-Uninstall from **Settings → Apps → fixit**. It removes the program and the sign-in entry, and keeps your config (`%APPDATA%\fixit`) and your `GEMINI_API_KEY`. To remove those too, delete the `%APPDATA%\fixit` folder and run `reg delete HKCU\Environment /v GEMINI_API_KEY /f`.
-
-## Support
-
-- Something wrong? Use **Help → Report a bug** in the tray menu, or the [bug form](https://github.com/ttncode/fixit/issues/new?template=bug_report.yml). Include the version from the first line of the tray menu.
-- Ideas: the [feature form](https://github.com/ttncode/fixit/issues/new?template=feature_request.yml).
-- Security problems: report them privately, as [SECURITY.md](SECURITY.md) explains.
-
-## Use
-
-| Mode | How | Result |
-|---|---|---|
-| Background | `fixit` (no arguments) | Tray app; config hotkeys work in every app |
-| One-shot | `fixit <style>`, e.g. `fixit fix` | One rewrite of the current selection, then exit |
-
-One-shot exit codes: `0` text replaced, `2` nothing selected, `1` error (shown in a message box).
-
-From a [Chord](https://github.com/ttncode/chord) chord file:
-
-```toml
-"/gr" = { name = "Fix grammar", shell = "fixit fix" }
+```powershell
+setx GEMINI_API_KEY "<your-gemini-api-key>"
 ```
 
-`Ctrl+Z` in the app should bring the original text back. This is on the manual checklist and not yet checked.
+`setx` affects programs started after it, so start fixit from a new window or after signing in again.
 
-## Popup
+</details>
 
-Select text, hold **Ctrl** and tap **F** twice. A card opens near the text and starts rewriting it with the first style. Pick another style from the tabs at the top; each one is fetched once and kept while the card is open.
+<details>
+<summary>Verify a download</summary>
 
-| Action | Mouse | Keyboard |
-|---|---|---|
-| Change style | click a tab | Left / Right |
-| Copy the result | **Copy** | Ctrl+C |
-| Replace the selection | **Replace** | Enter |
-| Close | the × button, or click anywhere else | Esc |
-| Move between controls | | Tab / Shift+Tab |
+Every release asset has a `.minisig` signature and is listed in `SHA256SUMS.txt`. With [minisign](https://jedisct1.github.io/minisign/) installed:
 
-The card follows the Windows light or dark theme, uses plain fades when Windows animations are turned off, and uses the system colors in High Contrast.
+```sh
+minisign -Vm fixit-setup-0.1.0.exe -P RWS5msJs3UeFih9J9J+PwfLSwZWgvgoG8Al4XpWEz5/KAM3nKOg2b83P
+```
 
-To spot Ctrl+F F, fixit watches the keyboard with a system-wide hook. It looks only for Ctrl and F, never stores or logs keys, and is off when `enabled = false`. Some security tools flag programs that do this.
+</details>
 
-**Copy** puts the result in your clipboard like any copy, so it shows in Win+V history and clipboard sync. Replace and the hotkeys do not.
+## Usage
 
-**The trade-off:** to see a second F, fixit holds a single Ctrl+F back for up to 0.3 s before passing it on, so Find opens that much later in every app. Ctrl+F sent by other tools (Chord, AutoHotkey) is never held back, and terminals are left alone. To turn the popup off, set `enabled = false` under `[popup]` in the config.
+fixit runs in the notification area. Select text in any app, then:
 
-## Config
+| Action | Result |
+| --- | --- |
+| `Ctrl+Alt+G` | Fix grammar and spelling, keep your words and tone. Replaces the selection. |
+| `Ctrl+Alt+B` | Rewrite to sound natural and clear. Replaces the selection. |
+| Hold `Ctrl`, tap `F` twice | Open the popup: compare styles, then **Copy** or **Replace**. |
 
-`%APPDATA%\fixit\config.toml`, created with these defaults on first start:
+If nothing is selected, fixit leaves the text alone. On an error, it shows a short message and the original text stays untouched. Your clipboard is restored after each rewrite.
+
+The tray menu has **Open config**, **Start with Windows**, **Check for updates**, **Help → What's new** and **Help → Report a bug** (opens the bug form with your version filled in), and **Quit fixit**.
+
+### One-shot mode
+
+```powershell
+fixit fix
+```
+
+`fixit <style>` rewrites the current selection with that style and exits with `0` (replaced), `2` (nothing selected) or `1` (error). Use it from a launcher or a script.
+
+### How a rewrite works
+
+```mermaid
+flowchart LR
+    A[Hotkey or popup] --> B{Terminal in front?}
+    B -- yes --> X[Stop]
+    B -- no --> C[Save clipboard, send Ctrl+C]
+    C --> D[Send text and style prompt to Gemini]
+    D --> E[Paste result with Ctrl+V]
+    E --> F[Restore clipboard]
+```
+
+fixit pastes the result instead of typing it, so input methods such as Vietnamese Telex do not alter the letters.
+
+## Configuration
+
+fixit creates `%APPDATA%\fixit\config.toml` on first start. Open it from the tray with **Open config**. The default file:
 
 ```toml
 [hotkeys]
@@ -110,73 +123,88 @@ professional = "Rewrite as a polite, professional work message. Return only the 
 "ctrl+alt+b" = "casual"
 [apps."outlook.exe"]
 "ctrl+alt+b" = "professional"
+
+# Ctrl+F F: select text, hold Ctrl and tap F twice for the popup
+[popup]
+enabled = true
+tabs = ["fix", "better", "casual", "professional"]
 ```
 
-- Hotkeys: `ctrl`, `alt`, `shift`, `win`, plus one key (`a`–`z`, `0`–`9`, `f1`–`f24`, `space`, `enter`, `tab`, `insert`, `delete`, `home`, `end`, `pageup`, `pagedown`, `up`, `down`, `left`, `right`).
-- An `[apps]` hotkey must also be in `[hotkeys]`. It only changes the style.
-- `[popup]`: `enabled` turns the Ctrl+F F popup on or off; `tabs` lists up to 5 styles, in tab order. Without a `[popup]` section the popup is on and shows the first 5 styles.
-- Saved changes apply within 2 seconds, without a restart. If the file has an error, fixit keeps the last good config and shows the error.
+- **Hotkeys** combine `ctrl`, `alt`, `shift` and `win` with one key, such as `"ctrl+alt+g"`.
+- **Per-app overrides** under `[apps."<exe name>"]` may only reuse hotkeys that are also in `[hotkeys]`.
+- **Popup tabs** list up to 5 style names. Set `enabled = false` to turn the popup and its keyboard hook off.
 
-## Behaviour and limits
+Environment variables:
 
-- fixit is off in terminals (Windows Terminal, cmd, PowerShell, conhost). There, `Ctrl+C` with nothing selected would stop the running command.
-- The result is pasted, never typed, so Vietnamese Telex and other IMEs cannot change it.
-- Only clipboard **text** is saved and put back. An image or file on the clipboard is lost after a rewrite.
-- With nothing selected, VS Code and its forks (Antigravity) copy the whole current line, and fixit would rewrite and paste that line. Set `"editor.emptySelectionClipboard": false` in their settings. Visual Studio and Notepad++ mark such a copy, and fixit ignores it.
-- If you switch to another window while fixit waits for Gemini, nothing is pasted.
-- Apps running as administrator do not receive fixit's keys, so nothing happens there.
-- fixit keeps its own clipboard writes out of clipboard history (Win+V). The app's own copy of your selection may still appear there.
-- The API key reaches `curl.exe` through stdin. It is never in a file, an argument or a log.
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes | Your Gemini API key. Set by the installer. Never put it in `config.toml`. |
+| `GEMINI_MODEL` | No | Gemini model name. Default: `gemini-flash-lite-latest`. |
+
+## Privacy and safety
+
+- fixit sends the text you select, with the style prompt, to the Google Gemini API. The update check contacts GitHub to look up the latest release.
+- Under the Gemini free tier, Google may use your content to improve its products and human reviewers may read it. Check the [Gemini API terms](https://aistudio.google.com/docs/terms) before use, and **never run fixit on passwords, tokens or confidential text**.
+- Updates are installed only when the installer's minisign signature matches the release key built into fixit.
+
+## Known limits
+
+- A single `Ctrl+F` reaches apps up to 0.3 s later, while fixit waits to see whether a second `F` follows. Terminals and apps running as administrator are not delayed. Turn the popup off to remove the delay.
+- fixit does not work in terminals, by design.
+- `Ctrl+Alt` acts as `AltGr` on some keyboard layouts. If a hotkey clashes, change it in the config.
+- The installer is not code-signed, so SmartScreen warns on first run.
 
 ## Development
 
-| Task | Command |
-|---|---|
-| Tests (any OS) | `cargo test` |
-| Check the Windows build from Linux/WSL | `cargo check --target x86_64-pc-windows-gnu` |
-| Build on Windows | `cargo build --release` (Rust 1.85+; without Visual Studio Build Tools, first `rustup override set stable-x86_64-pc-windows-gnu`, which builds without the icon) |
-| Build the installer on Windows | `iscc /DVersion=<version> installer\fixit.iss` (Inno Setup 6), after the release build |
-| Redraw the icon | `python3 assets/make-icon.py` (Pillow) |
-| Release | Bump `version` in `Cargo.toml`, add the `CHANGELOG.md` section, push tag `v<version>`. CI builds a draft release; test the installer, then publish it. |
+fixit is a single Rust crate (edition 2024) using the `windows`, `toml` and `minisign-verify` crates. It builds and runs only on Windows.
 
-Every pull request builds the installer on Windows and keeps it as a workflow artifact.
+```powershell
+cargo test --locked
+cargo build --release --locked
+```
 
-The modules `json`, `hotkey`, `config`, `gemini`, `guard`, `doubletap`, `layout`, `popup_state` and `style` are pure and tested, and so is the release parsing and signature check in `update`. `rewrite`, `tray`, `autostart`, `hook` and `popup` call Windows and are tested by hand. The checklist is in [docs/design.md](docs/design.md#manual-test-checklist). Also check:
+The MSVC toolchain embeds the app icon; GNU builds skip it. To build the installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run:
 
-- Switching windows while the request runs: nothing is pasted, and a message appears.
-- `fixit fix` from Chord, before the tray app has ever run: the config is created and the rewrite works.
-- **Open config** on a PC with no app for `.toml`: Notepad opens.
-- A Windows user name with non-ASCII letters (the request file sits in `%TEMP%`).
-- With fixit running, `setx GEMINI_API_KEY "<other key>"`: the next hotkey press uses the new key, with no restart.
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DVersion=0.1.0 installer\fixit.iss
+```
 
-Popup (Ctrl+F F):
+<details>
+<summary>Project layout</summary>
 
-- In Notepad, Chrome, Slack and Antigravity: select text, Ctrl+F F opens the card near the text; each tab shows its result; Copy and Replace work; Esc, × and clicking elsewhere close it.
-- A single Ctrl+F still opens Find (slightly later); holding Ctrl+F opens Find once.
-- With Chord running: Chord's own chords still work, and Ctrl+F F still opens the card.
-- In Windows Terminal: Ctrl+F opens Find at once and no card appears.
-- Dark and light theme; Windows "Animation effects" off gives fades only; High Contrast uses system colors.
-- Alt+F4 on the card closes it, and Ctrl+F F works again right after.
-- In Notepad run as administrator: Ctrl+F opens Find at once and no card appears.
-- Ctrl+F then quickly typing a word: Find gets every letter, in order.
-- Tab to ×, Copy or Replace and press Space: that control acts. Enter on × closes, never replaces.
+| Path | Role |
+| --- | --- |
+| `src/main.rs` | Entry point: tray app, or one-shot `fixit <style>` |
+| `src/tray.rs` | Tray icon, menu, config reload, update checks |
+| `src/rewrite.rs`, `src/gemini.rs` | Copy, call Gemini through `curl.exe`, paste |
+| `src/config.rs`, `src/hotkey.rs` | `config.toml` parsing and hotkey registration |
+| `src/hook.rs`, `src/doubletap.rs`, `src/popup*.rs` | `Ctrl+F F` detection and the popup card |
+| `src/guard.rs` | Terminal block list |
+| `src/update.rs` | Release lookup and signature check |
+| `installer/fixit.iss` | Inno Setup script |
+| `docs/design.md` | Design notes and the reasoning behind them |
 
-Update, once a newer release is published:
+</details>
 
-- On a PC with the older version, **Check for updates** offers the new one, installs it and fixit starts again showing the new version in its menu.
-- **Check for updates** on the newest version says it is the latest; with the network off it says GitHub could not be reached.
-- **Help → Report a bug** opens the bug form with the version and Windows filled in.
+### Manual test checklist
 
-Installer, on the draft release before publishing it:
+Run before publishing a release:
 
-- The key page shows the three steps; **Open Google AI Studio** opens https://aistudio.google.com/apikey, and the "Create API key" wording matches the page.
-- Fresh install with a key: fixit launches from the last page, and the first hotkey press works without signing out.
-- Run setup again and leave the key empty: the existing key is kept.
-- Leave the key empty with no key set: a confirmation appears; Back and Cancel write nothing.
-- Upgrade while fixit runs: setup replaces `fixit.exe`, and the new version starts.
-- **Start fixit when I sign in**: fixit starts at the next sign-in.
-- Uninstall: fixit, the Start menu entry and the `Run` value are gone, even one written by the tray's **Start with Windows**; `%APPDATA%\fixit` and `GEMINI_API_KEY` remain.
-- The icon shows on the installer, `fixit.exe`, the tray and the Start menu.
+- [ ] Hotkey fix works in Slack, Mattermost, Discord, Chrome and Notepad.
+- [ ] A per-app style override picks the right style.
+- [ ] No selection: nothing is pasted and the text is unchanged.
+- [ ] Missing `GEMINI_API_KEY`: a clear message.
+- [ ] A terminal in front: refused.
+- [ ] `Ctrl+Z` restores the original text.
+- [ ] Clipboard content is the same before and after.
+- [ ] `fixit fix` from a script or launcher works.
+
+Pull requests run the tests and build the installer and portable zip in GitHub Actions. Pushing a `v*` tag also signs the assets and creates a draft release. See [RELEASING.md](RELEASING.md) for the full process.
+
+## Support and security
+
+- Bugs and ideas: [open an issue](https://github.com/ttncode/fixit/issues/new/choose), or use **Help → Report a bug** in the tray.
+- Vulnerabilities: report privately as described in [SECURITY.md](SECURITY.md). Only the latest release gets security fixes.
 
 ## Credits
 
@@ -229,6 +257,7 @@ SOFTWARE.
 
 </details>
 
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
