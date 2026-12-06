@@ -37,6 +37,11 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
     matches!((numbers(latest), numbers(current)), (Some(l), Some(c)) if l > c)
 }
 
+/// True when `current` is a newer MAJOR or MINOR than `previous`: the update is worth one notice.
+pub fn is_feature_update(previous: &str, current: &str) -> bool {
+    matches!((numbers(previous), numbers(current)), (Some(p), Some(c)) if c[..2] > p[..2])
+}
+
 fn numbers(version: &str) -> Option<Vec<u32>> {
     let parts = version.split('.').map(|n| n.parse::<u32>().ok()).collect::<Option<Vec<_>>>()?;
     (parts.len() == 3).then_some(parts)
@@ -116,6 +121,15 @@ mod tests {
         {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/ttncode/fixit/releases/download/v0.3.0/SHA256SUMS.txt"},
         {"name":"fixit-setup-0.3.0.exe","browser_download_url":"https://github.com/ttncode/fixit/releases/download/v0.3.0/fixit-setup-0.3.0.exe"},
         {"name":"fixit-setup-0.3.0.exe.minisig","browser_download_url":"https://github.com/ttncode/fixit/releases/download/v0.3.0/fixit-setup-0.3.0.exe.minisig"}]}"#;
+
+    #[test]
+    fn feature_update_only_on_minor_or_major() {
+        assert!(is_feature_update("0.1.1", "0.2.0"));
+        assert!(is_feature_update("0.9.3", "1.0.0"));
+        assert!(!is_feature_update("0.1.1", "0.1.2"));
+        assert!(!is_feature_update("0.2.0", "0.1.5"));
+        assert!(!is_feature_update("garbage", "0.2.0"));
+    }
 
     #[test]
     fn reads_version_installer_and_signature() {

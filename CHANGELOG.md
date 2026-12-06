@@ -4,6 +4,14 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- After an update that adds features, fixit tells you once which version you now have and offers to open its release notes. Fix-only updates stay quiet.
+
+### Fixed
+
+- The popup tabs now appear in the same order on every PC. If your config has no `[popup]` section, the tabs follow the order of your `[styles]` instead of alphabetical order.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

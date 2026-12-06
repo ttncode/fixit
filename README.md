@@ -67,6 +67,21 @@ minisign -Vm fixit-setup-0.1.0.exe -P RWS5msJs3UeFih9J9J+PwfLSwZWgvgoG8Al4XpWEz5
 
 </details>
 
+## Update
+
+fixit checks for a new version once a day and, when it finds one, changes the tray item to **Install fixit <version>…**. Nothing downloads until you choose it. You can also right-click the tray icon and choose **Check for updates** at any time. fixit downloads the installer, checks its signature, installs it and starts again by itself. After a feature update it tells you once and offers the release notes.
+
+If the check fails, the message says why. You can always install the latest release from the [releases page](https://github.com/ttncode/fixit/releases/latest) over the current one: your config and API key stay.
+
+## Uninstall
+
+Open **Settings → Apps → Installed apps**, find **fixit** and choose **Uninstall**. This stops fixit and removes it from the Start menu and from sign-in.
+
+Your data stays, so a reinstall finds it. To remove it too:
+
+- Delete the folder `%APPDATA%\fixit` (your config).
+- Delete your API key: `reg delete HKCU\Environment /v GEMINI_API_KEY /f`
+
 ## Usage
 
 fixit runs in the notification area. Select text in any app, then:
