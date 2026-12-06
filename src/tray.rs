@@ -136,6 +136,7 @@ pub fn run(path: PathBuf) {
         let _ = Shell_NotifyIconW(NIM_ADD, &icon_data(hwnd));
         TASKBAR_CREATED.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::Release);
 
+        announce_update(path.with_file_name("last-version"));
         STATE.with_borrow_mut(|s| *s = Some(State { path, config: None, seen: None, registered: Vec::new() }));
         reload(hwnd);
         SetTimer(hwnd, WATCH_TIMER, WATCH_MS, None);
@@ -437,6 +438,26 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
 }
 
 /// The daily check: never shows a dialog; a newer release only changes the menu item.
+/// Says once, after a MINOR or MAJOR update, what changed. A first install and a PATCH say nothing.
+fn announce_update(last_version: PathBuf) {
+    let previous = std::fs::read_to_string(&last_version).ok();
+    if previous.as_deref().map(str::trim) == Some(VERSION) {
+        return;
+    }
+    let _ = std::fs::write(&last_version, VERSION);
+    if !previous.is_some_and(|p| update::is_feature_update(p.trim(), VERSION)) {
+        return;
+    }
+    // Off the tray thread: a message box would hold up the message loop.
+    std::thread::spawn(|| {
+        let text = format!("fixit was updated to {VERSION}.\n\nSee what's new?");
+        let yes = unsafe { MessageBoxW(None, &HSTRING::from(text), w!("fixit"), MB_YESNO | MB_ICONINFORMATION | MB_TOPMOST) } == IDYES;
+        if yes {
+            open_url(HWND::default(), &format!("https://github.com/ttncode/fixit/releases/tag/v{VERSION}"));
+        }
+    });
+}
+
 fn check_in_background() {
     if CHECKING.swap(true, Ordering::AcqRel) {
         return;
