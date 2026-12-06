@@ -4,6 +4,8 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Added
 
 - After an update that adds features, fixit tells you once which version you now have and offers to open its release notes. Fix-only updates stay quiet.
@@ -40,6 +42,7 @@ All notable changes to fixit are documented here. The format follows [Keep a Cha
 - fixit does nothing in terminals (Windows Terminal, PowerShell, cmd), so it never stops a running command.
 - The installer is not code-signed yet: Windows may show *Windows protected your PC*. Click **More info → Run anyway**.
 
-[Unreleased]: https://github.com/ttncode/fixit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ttncode/fixit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ttncode/fixit/releases/tag/v0.2.0
 [0.1.1]: https://github.com/ttncode/fixit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ttncode/fixit/releases/tag/v0.1.0
