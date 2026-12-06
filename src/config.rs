@@ -122,7 +122,11 @@ pub fn parse(text: &str) -> Result<Config, String> {
 }
 
 fn popup(table: &toml::Table, styles: &BTreeMap<String, String>) -> Result<PopupConfig, String> {
-    let default_tabs = || styles.keys().take(MAX_TABS).cloned().collect::<Vec<_>>();
+    // File order, not `styles` (sorted): configs written before [popup] existed rely on this default.
+    let default_tabs = || match table.get("styles") {
+        Some(toml::Value::Table(t)) => t.keys().take(MAX_TABS).cloned().collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
     let section = match table.get("popup") {
         None => {
             let tabs = default_tabs();
@@ -275,6 +279,12 @@ mod tests {
         assert_eq!(c.popup, PopupConfig { enabled: true, tabs: ["a", "b", "c", "d", "e"].map(String::from).to_vec() });
         let c = parse(&format!("{SIX_STYLES}[popup]\nenabled = false\n")).unwrap();
         assert_eq!(c.popup, PopupConfig { enabled: false, tabs: ["a", "b", "c", "d", "e"].map(String::from).to_vec() });
+    }
+
+    #[test]
+    fn missing_popup_section_keeps_style_order() {
+        let c = parse(DEFAULT.split("[popup]").next().unwrap()).unwrap();
+        assert_eq!(c.popup.tabs, ["fix", "better", "casual", "professional"].map(String::from).to_vec());
     }
 
     #[test]
